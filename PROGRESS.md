@@ -1,8 +1,8 @@
 # PROGRESS: subchain
 
 **Tier:** Tool
-**Phase:** 1 Skeleton
-**Next step:** Mike runs `uv run subchain skeleton` on his Mac (Phase 1 exit) and decides proposed event-definition rules (ceilings, min mcap/exchange, intra-group, min sub-award base); then Phase 2.
+**Phase:** 2 Harden
+**Next step:** Phase 2 — implement award-size + supplier-eligibility rules; date-aware ticker mapping incl. delisted; 50-match audit; point-in-time + worked-example tests (seen failing first); shuffled-link placebo; extend to FY2015–2023 (test FY2024–25 sealed).
 
 ## How to run it
 - Run: `uv run subchain skeleton` (Phase 1 sample: Jan–Mar 2016, placebo only; ~5 s with cached data)
@@ -55,6 +55,7 @@
 - [ ] Test set (FY2024–25) untouched until final run —
 
 ## Works (with evidence)
+- Phase 1 exit: Mike ran `uv run subchain skeleton` on his Mac → identical output to VM (placebo −0.0023, CI [−0.0122, +0.0078], n=360) — 2026-11-26
 - Core loop end to end on Jan–Mar 2016: `uv run subchain skeleton` → 719 awards, 682 primes via PIID, 30,312 point-in-time links, 26 events (18 suppliers), placebo CAR −0.23% CI [−1.22%, +0.78%] n=360; rerun identical (seeded) — 2026-11-26 (VM)
 - war.gov harvest complete: 2,993 daily posts FY2015–FY2027 in data/raw/war_contracts_FY*.jsonl (counts match browser per FY); 13 div-layout posts re-extracted; 2018-11-23 = 'no contract awards' — 2026-11-26
 - Announcement parse: 40,254 award rows, 97.7% with PIID, 99.9% with amount, stable by FY → data/tables/announcements.parquet — 2026-11-26
@@ -88,6 +89,7 @@
 - (none)
 
 ## Log (ten most recent; git has the rest)
+- 2026-11-26: Phase 1 exit confirmed by Mike's own run; Phase 2 started
 - 2026-11-26: skeleton complete: primes, links, tickers (stub), SEC shares/float, market cap, events, placebo CAR + clustered bootstrap; `subchain skeleton` CLI
 - 2026-11-26: harvest done and exported; PIID regex widened to unparenthesised DoD format; full archive parsed
 - 2026-11-26: subawards.py (CSV→Parquet with usable_from); war.gov harvest index at Nov 2016, autosaving to IndexedDB
