@@ -22,6 +22,7 @@
 - Recipient UEIs often null in sub-awards, so name matching is required — checked (API sample 2026-11-26: UEI null on both rows)
 - Short costs 50 bp + 5%/yr borrow — assumed
 - Delisting return = last traded price — assumed (no CRSP)
+- Ticker reuse is real: CUB now = Lionheart Holdings (2024 SPAC), Cubic's history not under CUB — checked 2026-11-26. Company→ticker mapping must be date-aware (Tiingo supported_tickers has start/end dates). SEC company_tickers.json lists only current filers → not enough alone for delisted firms.
 - Python 3.12 via uv — asked (Mike, 2026-11-26)
 - Scope FY2015–2025, both H1 and H2, Tool tier — asked (Mike, 2026-11-26)
 
@@ -54,6 +55,8 @@
 - [ ] Test set (FY2024–25) untouched until final run —
 
 ## Works (with evidence)
+- Tiingo EOD has delisted tickers: AJRD (to 2023-07-27), KAMN (to 2024-04-19), MAXR (to 2023-05-08) return 2016 prices; ITA ok — 2026-11-26
+- SEC company_tickers.json reachable with Mike's User-Agent (10,400 rows) — 2026-11-26
 - USAspending bulk sub-award download works: DoD Jan-2016 = 11,299 rows, 118 cols incl. sub-awardee UEI + parent name, report year/month — 2026-11-26
 - war.gov archive reachable in built-in browser back to before Oct 2014 (index page 270 = Dec 2015) — 2026-11-26
 - USAspending sub-award search API reachable without key — POST /api/v2/search/spending_by_award/ (subawards=true) returned rows, 2026-11-26
@@ -71,6 +74,7 @@
 - (none)
 
 ## Log (ten most recent; git has the rest)
+- 2026-11-26: .env set by Mike; Tiingo + SEC verified; prices.py added; sub-award fetcher made resumable (background jobs die in VM)
 - 2026-11-26: uv project (Py 3.12), config.py, announcement parser, USAspending bulk fetcher; war.gov harvest running in browser
 - 2026-11-26: spec confirmed by Mike; Phase 1 started; defense.gov blocks scripted access (403)
 - 2026-11-26: repo created, SPEC drafted, state files scaffolded (Phase 0)

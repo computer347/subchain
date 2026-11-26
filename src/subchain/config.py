@@ -40,3 +40,7 @@ SEC_TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
 HTTP_TIMEOUT_S = 60
 HTTP_MAX_RETRIES = 4
 HTTP_PAUSE_S = 0.5                                       # politeness pause between API calls
+TIINGO_BASE_URL = "https://api.tiingo.com/tiingo/daily"     # EOD prices (free Starter plan)
+TIINGO_SUPPORTED_TICKERS_URL = "https://apimedia.tiingo.com/docs/tiingo/daily/supported_tickers.zip"  # incl. delisted, with start/end dates
+PRICE_START_DATE = "2011-10-01"                          # covers 36-month lookback before first event
+PRICE_END_DATE = "2025-12-31"                            # last event + 60 trading days
