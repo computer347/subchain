@@ -1,8 +1,8 @@
 # PROGRESS: subchain
 
 **Tier:** Tool
-**Phase:** 0 Spec
-**Next step:** Mike confirms SPEC.md and answers open questions Q1–Q3 below; then Choice checkpoint sign-off and Phase 1 skeleton (small sample, placebo as the "method").
+**Phase:** 1 Skeleton
+**Next step:** Mike picks event-clock source (Q1) and creates .env; then build skeleton on a small sample with placebo as the "method".
 
 ## How to run it
 - Run: `uv run subchain all` (not built yet)
@@ -11,9 +11,9 @@
 - Try the core loop yourself: (Phase 1)
 
 ## Open questions (Phase 0)
-- Q1: defense.gov contract announcements have no API — OK to scrape the daily HTML pages (polite, cached, once)? Fallback: USAspending action dates + 90-day lag (weaker timing).
-- Q2: Price source — Stooq CSV (free, no key, delisted coverage unknown) vs yfinance (unofficial) vs EODHD/Polygon free tier (key, limits).
-- Q3: SEC EDGAR needs a contact User-Agent — which email goes in `.env` (never committed)?
+- Q1: Scraping defense.gov approved by Mike (2026-11-26) — BUT defense.gov/war.gov returns 403 Access Denied to any scripted client (checked 2026-11-26, cloud and Mac VM). Not circumventing. Event-clock alternative pending Mike's decision.
+- Q2: Stooq chosen (Mike, 2026-11-26) — CSV endpoint returns HTTP 200 from Mac VM; delisted coverage to be measured in Phase 1.
+- Q3: SEC User-Agent email: Mike sets SEC_USER_AGENT in .env himself (privacy guard blocks Claude writing it). SEC returns 403 without it (checked).
 
 ## Assumptions
 - DoD awards appear in USAspending with ~90-day delay, so defense.gov is the event clock — assumed (check in Phase 1)
@@ -69,4 +69,5 @@
 - (none)
 
 ## Log (ten most recent; git has the rest)
+- 2026-11-26: spec confirmed by Mike; Phase 1 started; defense.gov blocks scripted access (403)
 - 2026-11-26: repo created, SPEC drafted, state files scaffolded (Phase 0)
