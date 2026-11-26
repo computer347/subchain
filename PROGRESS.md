@@ -16,8 +16,8 @@
 - Q3: SEC User-Agent email: Mike sets SEC_USER_AGENT in .env himself (privacy guard blocks Claude writing it). SEC returns 403 without it (checked).
 
 ## Assumptions
-- DoD awards appear in USAspending with ~90-day delay, so defense.gov is the event clock — assumed (check in Phase 1)
-- FSRS `SubAwardReportYear/Month` = month the report became public — assumed (check: compare to report last-modified dates)
+- Event clock = DoD daily posts harvested from war.gov via built-in browser (scripted access 403s; Mike chose browser, 2026-11-26). Posts contain contract PIIDs → exact join to USAspending — checked on sample
+- Sub-award report month (`subaward_sam_report_year/month`) = month the report became public — assumed. Checked 2026-11-26: Jan-2016 sub-awards were reported across 2016 (≈40%) to 2021+, so action-date links WOULD leak; report-month rule is essential. To verify in Phase 2: report_last_modified ≥ report month.
 - Sub-award data usable from FY2015 — assumed
 - Recipient UEIs often null in sub-awards, so name matching is required — checked (API sample 2026-11-26: UEI null on both rows)
 - Short costs 50 bp + 5%/yr borrow — assumed
@@ -54,6 +54,8 @@
 - [ ] Test set (FY2024–25) untouched until final run —
 
 ## Works (with evidence)
+- USAspending bulk sub-award download works: DoD Jan-2016 = 11,299 rows, 118 cols incl. sub-awardee UEI + parent name, report year/month — 2026-11-26
+- war.gov archive reachable in built-in browser back to before Oct 2014 (index page 270 = Dec 2015) — 2026-11-26
 - USAspending sub-award search API reachable without key — POST /api/v2/search/spending_by_award/ (subawards=true) returned rows, 2026-11-26
 
 ## Unverified
@@ -69,5 +71,6 @@
 - (none)
 
 ## Log (ten most recent; git has the rest)
+- 2026-11-26: uv project (Py 3.12), config.py, announcement parser, USAspending bulk fetcher; war.gov harvest running in browser
 - 2026-11-26: spec confirmed by Mike; Phase 1 started; defense.gov blocks scripted access (403)
 - 2026-11-26: repo created, SPEC drafted, state files scaffolded (Phase 0)

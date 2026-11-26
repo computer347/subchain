@@ -1,0 +1,42 @@
+"""Every tunable value, path and limit for subchain. Edit here, nowhere else."""
+from pathlib import Path
+
+# --- paths ---
+ROOT_DIR = Path(__file__).resolve().parents[2]          # repo root
+DATA_DIR = ROOT_DIR / "data"                             # all data (git-ignored)
+RAW_DIR = DATA_DIR / "raw"                               # untouched downloads / API caches
+ANNOUNCEMENTS_RAW_GLOB = "war_contracts_FY*.jsonl"       # browser-harvested DoD daily posts
+TABLES_DIR = DATA_DIR / "tables"                         # normalised parquet tables
+
+# --- study period and split (SPEC.md "Data") ---
+EVENT_START_DATE = "2014-10-01"                          # first event date (FY2015)
+EVENT_END_DATE = "2025-09-30"                            # last event date (FY2025)
+SPLIT_EXPLORE_END = "2021-09-30"                         # FY2015-FY2021 explore
+SPLIT_VALIDATION_END = "2023-09-30"                      # FY2022-FY2023 validation; after = TEST (do not touch)
+
+# --- event definition ---
+ANNOUNCEMENT_MIN_USD = 7_500_000                         # DoD announcement threshold
+SHOCK_MIN_FRACTION_OF_MCAP = 0.01                        # implied pass-through / supplier mcap
+LINK_LOOKBACK_MONTHS = 36                                # trailing window for supplier link weights
+
+# --- return windows (trading days after entry close at D+1) ---
+H1_WINDOW_DAYS = 20
+H2_WINDOW_DAYS = 60
+ENTRY_LAG_DAYS = 1                                       # entry at close of D+1
+
+# --- costs ---
+LONG_ROUND_TRIP_COST_BP = 20
+SHORT_ROUND_TRIP_COST_BP = 50
+SHORT_BORROW_ANNUAL_PCT = 5.0
+
+# --- benchmarks ---
+BENCHMARK_PRIMARY = "ita.us"                             # Stooq symbol, iShares US Aerospace & Defense
+BENCHMARK_ROBUSTNESS = "iwm.us"                          # Stooq symbol, Russell 2000
+
+# --- external APIs ---
+USASPENDING_BASE_URL = "https://api.usaspending.gov/api/v2"
+STOOQ_DAILY_URL = "https://stooq.com/q/d/l/?s={symbol}&i=d"
+SEC_TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
+HTTP_TIMEOUT_S = 60
+HTTP_MAX_RETRIES = 4
+HTTP_PAUSE_S = 0.5                                       # politeness pause between API calls

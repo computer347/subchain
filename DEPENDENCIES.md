@@ -33,3 +33,12 @@ defense.gov announcements + USAspending sub-awards + prices → point-in-time li
 |---|---|---|---|
 | data/raw/ | cached API responses | normalisers | fetchers |
 | data/*.parquet | normalised tables | DuckDB queries | normalisers |
+
+## Module map (update 2026-11-26)
+| File / module | Purpose | Depends on | Used by |
+|---|---|---|---|
+| src/subchain/config.py | all tunable values | — | everything |
+| src/subchain/announcements.py | parse harvested war.gov posts → award rows | config, pandas | (pipeline, Phase 1) |
+| src/subchain/usaspending.py | bulk-download DoD sub-awards per FY | config, httpx | (pipeline, Phase 1) |
+
+Note: uv venv lives outside the repo in the Claude VM (`UV_PROJECT_ENVIRONMENT=$HOME/.venvs/subchain`); on the Mac, plain `uv sync` creates `.venv/`.
