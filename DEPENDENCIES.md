@@ -47,3 +47,11 @@ Note: uv venv lives outside the repo in the Claude VM (`UV_PROJECT_ENVIRONMENT=$
 
 Env var added: TIINGO_API_KEY (prices.py, required).
 External: Tiingo EOD API (token auth; raises with HTTP status). war.gov harvested via built-in browser (no script access; 403).
+| src/subchain/primes.py | PIID → prime UEI via USAspending award search (cached) | config, httpx | pipeline |
+| src/subchain/links.py | point-in-time supplier link weights (DuckDB) | config, subawards | pipeline |
+| src/subchain/tickers.py | supplier name → ticker (STUB: SEC current list) | config, httpx, dotenv | pipeline |
+| src/subchain/fundamentals.py | SEC company facts → shares/float as-of filing date | config, httpx | pipeline |
+| src/subchain/study.py | market cap, CAR, placebo dates, clustered bootstrap | config, prices | pipeline |
+| src/subchain/pipeline.py | Phase 1 skeleton orchestration | all above | `subchain skeleton` |
+
+Data flow (Phase 1): data/raw/war_contracts_FY*.jsonl → announcements → primes (USAspending) → links (data/tables/subawards.parquet) → tickers (SEC) → shares/float (SEC company facts) → market cap + CAR (Tiingo) → placebo table

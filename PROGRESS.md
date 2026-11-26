@@ -2,13 +2,13 @@
 
 **Tier:** Tool
 **Phase:** 1 Skeleton
-**Next step:** join Jan–Mar 2016 announcement PIIDs to USAspending to identify each prime (UEI/parent), build point-in-time supplier links, map suppliers to tickers (date-aware), run placebo end to end.
+**Next step:** Mike runs `uv run subchain skeleton` on his Mac (Phase 1 exit) and decides proposed event-definition rules (ceilings, min mcap/exchange, intra-group, min sub-award base); then Phase 2.
 
 ## How to run it
-- Run: `uv run subchain all` (not built yet)
+- Run: `uv run subchain skeleton` (Phase 1 sample: Jan–Mar 2016, placebo only; ~5 s with cached data)
 - Test: `uv run pytest -q` (not built yet)
 - State check: `python3 tools/check_state.py`
-- Try the core loop yourself: (Phase 1)
+- Try the core loop yourself: 1. `cd ~/subchain && uv sync` 2. `uv run subchain skeleton` → you should see steps 1–5 ending with a PLACEBO CAR line whose CI contains 0
 
 ## Open questions (Phase 0)
 - Q1: Scraping defense.gov approved by Mike (2026-11-26) — BUT defense.gov/war.gov returns 403 Access Denied to any scripted client (checked 2026-11-26, cloud and Mac VM). Not circumventing. Event-clock alternative pending Mike's decision.
@@ -55,6 +55,7 @@
 - [ ] Test set (FY2024–25) untouched until final run —
 
 ## Works (with evidence)
+- Core loop end to end on Jan–Mar 2016: `uv run subchain skeleton` → 719 awards, 682 primes via PIID, 30,312 point-in-time links, 26 events (18 suppliers), placebo CAR −0.23% CI [−1.22%, +0.78%] n=360; rerun identical (seeded) — 2026-11-26 (VM)
 - war.gov harvest complete: 2,993 daily posts FY2015–FY2027 in data/raw/war_contracts_FY*.jsonl (counts match browser per FY); 13 div-layout posts re-extracted; 2018-11-23 = 'no contract awards' — 2026-11-26
 - Announcement parse: 40,254 award rows, 97.7% with PIID, 99.9% with amount, stable by FY → data/tables/announcements.parquet — 2026-11-26
 - Sub-awards FY2013–FY2016 downloaded and normalised: 491,883 rows → data/tables/subawards.parquet in 0.9 s; usable_from never null — 2026-11-26
@@ -71,6 +72,8 @@
 - (none yet)
 
 ## To check in Phase 2
+- Event list inspection (no event returns looked at) shows: $12.7bn IDV ceiling driving 83% 'shock' (MTSI); $0.8M OTC nano-cap (OPXS); intra-group link (LMT supplier to LM unit); weight 1.0 from thin sub-award base (PLXS) → event-definition rules proposed to Mike
+- Telos (TLS) matched in 2016 though private until 2020 → now dropped by 'must trade around event date' check; date-aware mapping still needed
 - 'competed' flag unknown for 62% of rows (wording varies) — refine phrases or take from USAspending extent_competed
 - Awardee text is free text ('The Boeing Co., Defense, St. Louis, Missouri') — identify primes via PIID→USAspending UEI, not by name
 - Row count: `wc -l` on CSVs gave 618k lines vs 491,883 parsed rows (likely multi-line text fields) — reconcile with API total_rows
@@ -78,12 +81,14 @@
 - Parent names look like *current* ownership (e.g. 'RTX CORPORATION' on 2013–16 rows, before RTX existed) → point-in-time leak risk for parent→ticker mapping
 
 ## Stubs / fakes
-- (none yet)
+- src/subchain/tickers.py — name→ticker uses SEC *current* list, exact normalised match; not date-aware (Telos/Crane-type errors), misses delisted suppliers
+- src/subchain/pipeline.py — sample window and sub-award FYs hardcoded to the skeleton (2013–2016)
 
 ## Overrides
 - (none)
 
 ## Log (ten most recent; git has the rest)
+- 2026-11-26: skeleton complete: primes, links, tickers (stub), SEC shares/float, market cap, events, placebo CAR + clustered bootstrap; `subchain skeleton` CLI
 - 2026-11-26: harvest done and exported; PIID regex widened to unparenthesised DoD format; full archive parsed
 - 2026-11-26: subawards.py (CSV→Parquet with usable_from); war.gov harvest index at Nov 2016, autosaving to IndexedDB
 - 2026-11-26: .env set by Mike; Tiingo + SEC verified; prices.py added; sub-award fetcher made resumable (background jobs die in VM)

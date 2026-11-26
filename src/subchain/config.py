@@ -32,6 +32,8 @@ SHORT_BORROW_ANNUAL_PCT = 5.0
 # --- benchmarks ---
 BENCHMARK_PRIMARY = "ita.us"                             # Stooq symbol, iShares US Aerospace & Defense
 BENCHMARK_ROBUSTNESS = "iwm.us"                          # Stooq symbol, Russell 2000
+BENCHMARK_PRIMARY_TIINGO = "ITA"                          # Tiingo symbol for the primary benchmark
+BENCHMARK_ROBUSTNESS_TIINGO = "IWM"
 
 # --- external APIs ---
 USASPENDING_BASE_URL = "https://api.usaspending.gov/api/v2"
@@ -44,3 +46,12 @@ TIINGO_BASE_URL = "https://api.tiingo.com/tiingo/daily"     # EOD prices (free S
 TIINGO_SUPPORTED_TICKERS_URL = "https://apimedia.tiingo.com/docs/tiingo/daily/supported_tickers.zip"  # incl. delisted, with start/end dates
 PRICE_START_DATE = "2011-10-01"                          # covers 36-month lookback before first event
 PRICE_END_DATE = "2025-12-31"                            # last event + 60 trading days
+SKELETON_EVENT_START = "2016-01-01"                      # Phase 1 sample window (explore split)
+SKELETON_EVENT_END = "2016-03-31"
+USASPENDING_AWARD_ID_BATCH = 50                          # award_ids per search request
+SEC_COMPANYFACTS_URL = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json"
+SEC_PAUSE_S = 0.15                                       # SEC fair-access limit is 10 requests/second
+SHOCK_PREFILTER_FRACTION_OF_FLOAT = 0.005                # cheap pre-filter before fetching prices (half the real threshold)
+PLACEBO_DRAWS_PER_SUPPLIER = 20                          # random non-event dates per supplier
+RANDOM_SEED = 20261126                                   # all randomness seeded
+BOOTSTRAP_RESAMPLES = 2000                               # CI resamples, clustered by event date
