@@ -12,7 +12,7 @@
 
 ## Open questions (Phase 0)
 - Q1: Scraping defense.gov approved by Mike (2026-11-26) — BUT defense.gov/war.gov returns 403 Access Denied to any scripted client (checked 2026-11-26, cloud and Mac VM). Not circumventing. Event-clock alternative pending Mike's decision.
-- Q2: Stooq chosen (Mike, 2026-11-26) — CSV endpoint returns HTTP 200 from Mac VM; delisted coverage to be measured in Phase 1.
+- Q2: Stooq chosen (Mike, 2026-11-26) — BUT Stooq CSV now returns a proof-of-work bot challenge instead of data (checked 2026-11-26 on ITA, AJRD, KAMN, CUB, MAXR). Not circumventing. Price source re-decision pending Mike.
 - Q3: SEC User-Agent email: Mike sets SEC_USER_AGENT in .env himself (privacy guard blocks Claude writing it). SEC returns 403 without it (checked).
 
 ## Assumptions

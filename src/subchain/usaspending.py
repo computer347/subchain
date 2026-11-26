@@ -28,6 +28,7 @@ def fetch_subawards_fy(fiscal_year: int, force: bool = False) -> Path:
     payload = {
         "filters": {
             "prime_and_sub_award_types": {"prime_awards": [], "sub_awards": ["procurement"]},
+            "sub_award_types": ["procurement"],
             "agencies": [{"type": "awarding", "tier": "toptier", "name": "Department of Defense"}],
             "date_type": "action_date",
             "date_range": {"start_date": f"{fiscal_year - 1}-10-01", "end_date": f"{fiscal_year}-09-30"},
