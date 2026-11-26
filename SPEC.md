@@ -8,10 +8,10 @@ Anything marked "(assumed)" is a guess not yet confirmed by Mike.
 
 ## Hypotheses
 - **H1 — supplier spillover (long leg).** After a DoD award announcement to prime P, listed suppliers S linked to P (via sub-awards published *before* the event) show positive abnormal return over trading days [+1, +20], growing with the implied pass-through shock. Contradicted if CAR ≤ 0 or indistinguishable from placebo.
-- **H2 — recompete loser (short leg).** When work previously held by listed incumbent I is re-awarded to a different firm, I shows negative abnormal return over [+1, +60]. Contradicted if CAR ≥ 0 or indistinguishable from placebo. Exact recompete-matching rule finalised in Phase 1 after inspecting real records (assumed), and frozen before any H2 returns are looked at.
+- **H2 — recompete loser (short leg).** When work previously held by listed incumbent I is re-awarded to a different firm, I shows negative abnormal return over [+1, +60]. Contradicted if CAR ≥ 0 or indistinguishable from placebo. Exact recompete-matching rule to be proposed in Phase 2 after inspecting real records, confirmed by Mike, and frozen before any H2 returns are looked at.
 
 ## Data (public only — no WRDS)
-- **Prime award events:** DoD daily contract announcements (defense.gov/News/Contracts, ≥ $7.5M, ~5pm ET). Needed because FPDS/USAspending publishes DoD awards with a ~90-day delay, so USAspending dates are not tradeable timestamps (assumed; verified in Phase 1).
+- **Prime award events:** DoD daily contract announcements (war.gov/News/Contracts, formerly defense.gov; ≥ $7.5M, ~5pm ET), harvested once via the built-in browser because scripted access is blocked (403). 2,993 posts, Oct 2014 – Nov 2026. Posts contain PIIDs → exact join to USAspending.
 - **Supplier links + incumbents:** USAspending API v2 (prime contracts + FSRS sub-awards), no key.
 - **Company → ticker:** SEC EDGAR `company_tickers.json` + full-text search; parent mapping where the sub-awardee is a subsidiary.
 - **Prices + market caps:** source TBD (Q2 below). Benchmarks: ITA (US aerospace & defence ETF), IWM (small caps).
@@ -86,4 +86,5 @@ _(none yet)_
 Any change to hypothesis, metric, split, or inclusion rules after results were seen is marked "post hoc".
 - 2026-11-26: spec drafted (not post hoc).
 - 2026-11-26: added supplier eligibility rules (min mcap/price, NYSE/Nasdaq only, no intra-group, min sub-award base) after inspecting the skeleton *event list*; no real event returns computed (not post hoc). Confirmed by Mike.
+- 2026-11-26: event source updated to war.gov browser harvest (data source only, not post hoc).
 - 2026-11-26: award size = obligated-at-award, IDV/multiple-award ceilings excluded (Mike chose option 1); decided from the event list only, no real event returns seen (not post hoc).
