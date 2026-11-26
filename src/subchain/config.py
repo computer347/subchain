@@ -60,3 +60,4 @@ SUPPLIER_MIN_PRICE_USD = 2.0                             # eligibility: unadjust
 SUPPLIER_EXCHANGES = ("NYSE", "Nasdaq")                  # eligibility: no OTC (Finland-resident tradeable)
 PRIME_MIN_SUBAWARD_BASE_USD = 10_000_000                 # prime's trailing sub-award dollars
 PRIME_MIN_SUBAWARD_COUNT = 5                             # prime's trailing sub-award count
+EXCLUDE_IDV_AND_MULTIPLE_AWARD = True                    # award-size rule: ceilings are not events

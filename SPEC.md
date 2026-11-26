@@ -28,6 +28,11 @@ Anything marked "(assumed)" is a guess not yet confirmed by Mike.
 - The prime P's own CAR on the same event (the "direct" effect; prior evidence says ≈ 0 after sector adjustment).
 - Benchmark for abnormal return: ITA; robustness vs IWM.
 
+## Award size
+- Award size = the amount stated as "obligated at the time of award" when the post gives it; otherwise the headline amount for definitive contracts.
+- IDVs and multiple-award contracts (ceilings) are excluded as events.
+- Worked example: "$128,943,658 modification … $45,000,000 will be obligated at the time of award" → award size $45,000,000. "$12.7bn IDIQ, multiple-award" → not an event.
+
 ## Supplier eligibility (at event date)
 - Market cap ≥ $50M and unadjusted close ≥ $2 on the last trading day ≤ event date.
 - Common stock listed on NYSE or Nasdaq (tradeable by a Finland-resident retail investor via mainstream brokers); no OTC.
@@ -81,3 +86,4 @@ _(none yet)_
 Any change to hypothesis, metric, split, or inclusion rules after results were seen is marked "post hoc".
 - 2026-11-26: spec drafted (not post hoc).
 - 2026-11-26: added supplier eligibility rules (min mcap/price, NYSE/Nasdaq only, no intra-group, min sub-award base) after inspecting the skeleton *event list*; no real event returns computed (not post hoc). Confirmed by Mike.
+- 2026-11-26: award size = obligated-at-award, IDV/multiple-award ceilings excluded (Mike chose option 1); decided from the event list only, no real event returns seen (not post hoc).

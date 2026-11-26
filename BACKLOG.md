@@ -11,3 +11,4 @@ Ideas parked until the core gate passes. One line each.
 - [ ] Second-hop links (supplier's suppliers)
 - [ ] Intraday timing with open prices
 - [ ] Contract-specific links for modifications: use sub-awards on the *same* PIID (known subcontractors of that contract) instead of the prime's firm-wide supplier mix
+- [ ] Variant: headline award amount (incl. ceilings) — tests whether suppliers react to big-sounding news rather than real money
