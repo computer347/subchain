@@ -2,7 +2,7 @@
 
 **Tier:** Tool
 **Phase:** 1 Skeleton
-**Next step:** Mike picks event-clock source (Q1) and creates .env; then build skeleton on a small sample with placebo as the "method".
+**Next step:** when the war.gov harvest finishes: export it to data/raw (yearly JSONL), parse awards, join PIIDs to sub-awards, build Jan–Mar 2016 supplier links, map suppliers to tickers, run placebo end to end.
 
 ## How to run it
 - Run: `uv run subchain all` (not built yet)
@@ -55,6 +55,7 @@
 - [ ] Test set (FY2024–25) untouched until final run —
 
 ## Works (with evidence)
+- Sub-awards FY2013–FY2016 downloaded and normalised: 491,883 rows → data/tables/subawards.parquet in 0.9 s; usable_from never null — 2026-11-26
 - Tiingo EOD has delisted tickers: AJRD (to 2023-07-27), KAMN (to 2024-04-19), MAXR (to 2023-05-08) return 2016 prices; ITA ok — 2026-11-26
 - SEC company_tickers.json reachable with Mike's User-Agent (10,400 rows) — 2026-11-26
 - USAspending bulk sub-award download works: DoD Jan-2016 = 11,299 rows, 118 cols incl. sub-awardee UEI + parent name, report year/month — 2026-11-26
@@ -67,6 +68,11 @@
 ## Known bugs
 - (none yet)
 
+## To check in Phase 2
+- Row count: `wc -l` on CSVs gave 618k lines vs 491,883 parsed rows (likely multi-line text fields) — reconcile with API total_rows
+- 40% of sub-award rows lack a parent name → name matching needed
+- Parent names look like *current* ownership (e.g. 'RTX CORPORATION' on 2013–16 rows, before RTX existed) → point-in-time leak risk for parent→ticker mapping
+
 ## Stubs / fakes
 - (none yet)
 
@@ -74,6 +80,7 @@
 - (none)
 
 ## Log (ten most recent; git has the rest)
+- 2026-11-26: subawards.py (CSV→Parquet with usable_from); war.gov harvest index at Nov 2016, autosaving to IndexedDB
 - 2026-11-26: .env set by Mike; Tiingo + SEC verified; prices.py added; sub-award fetcher made resumable (background jobs die in VM)
 - 2026-11-26: uv project (Py 3.12), config.py, announcement parser, USAspending bulk fetcher; war.gov harvest running in browser
 - 2026-11-26: spec confirmed by Mike; Phase 1 started; defense.gov blocks scripted access (403)

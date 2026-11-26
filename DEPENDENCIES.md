@@ -42,3 +42,8 @@ defense.gov announcements + USAspending sub-awards + prices → point-in-time li
 | src/subchain/usaspending.py | bulk-download DoD sub-awards per FY | config, httpx | (pipeline, Phase 1) |
 
 Note: uv venv lives outside the repo in the Claude VM (`UV_PROJECT_ENVIRONMENT=$HOME/.venvs/subchain`); on the Mac, plain `uv sync` creates `.venv/`.
+| src/subchain/prices.py | Tiingo EOD prices, cached per ticker | config, httpx, dotenv | (pipeline) |
+| src/subchain/subawards.py | sub-award CSV → data/tables/subawards.parquet with usable_from | config, duckdb, usaspending | (pipeline) |
+
+Env var added: TIINGO_API_KEY (prices.py, required).
+External: Tiingo EOD API (token auth; raises with HTTP status). war.gov harvested via built-in browser (no script access; 403).
