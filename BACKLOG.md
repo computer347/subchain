@@ -10,3 +10,4 @@ Ideas parked until the core gate passes. One line each.
 - [ ] Non-DoD agencies (NASA, DHS, DOE)
 - [ ] Second-hop links (supplier's suppliers)
 - [ ] Intraday timing with open prices
+- [ ] Contract-specific links for modifications: use sub-awards on the *same* PIID (known subcontractors of that contract) instead of the prime's firm-wide supplier mix

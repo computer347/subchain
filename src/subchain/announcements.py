@@ -12,8 +12,8 @@ _AWARD_VERB = re.compile(
     re.I,
 )
 _AMOUNT = re.compile(r"\$\s?([\d,]+(?:\.\d+)?)\s*(million|billion)?", re.I)
-_PAREN = re.compile(r"\(([A-Z0-9][A-Z0-9-]{8,22})\)")
-_MOD_NUMBER = re.compile(r"^(?:P|A|M)\d{4,5}$")
+# DoD PIID: 6-char activity code, 2-digit FY, type letter, 4-char serial; hyphens optional (DFARS 204.16)
+_PIID = re.compile(r"\b([A-Z0-9]{6})-?(\d{2})-?([A-Z])-?([A-Z0-9]{4})\b")
 _BRANCH = re.compile(r"^[A-Z][A-Z .,&'/-]{2,80}$")
 
 
@@ -28,11 +28,11 @@ def parse_amount_usd(text: str) -> float | None:
 
 
 def parse_piids(text: str) -> list[str]:
-    """Contract numbers in parentheses, hyphens removed; modification numbers (P00018) dropped."""
+    """DoD contract numbers anywhere in the paragraph, hyphens removed, in order of appearance."""
     out = []
-    for raw in _PAREN.findall(text):
-        piid = raw.replace("-", "")
-        if _MOD_NUMBER.match(piid) or not re.search(r"\d", piid) or not re.search(r"[A-Z]", piid):
+    for m in _PIID.finditer(text):
+        piid = "".join(m.groups())
+        if not re.search(r"[A-Z]", m.group(1)):  # activity codes always contain a letter
             continue
         if piid not in out:
             out.append(piid)
