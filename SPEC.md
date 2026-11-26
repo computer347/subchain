@@ -28,6 +28,12 @@ Anything marked "(assumed)" is a guess not yet confirmed by Mike.
 - The prime P's own CAR on the same event (the "direct" effect; prior evidence says ≈ 0 after sector adjustment).
 - Benchmark for abnormal return: ITA; robustness vs IWM.
 
+## Supplier eligibility (at event date)
+- Market cap ≥ $50M and unadjusted close ≥ $2 on the last trading day ≤ event date.
+- Common stock listed on NYSE or Nasdaq (tradeable by a Finland-resident retail investor via mainstream brokers); no OTC.
+- No intra-group links: supplier and prime belong to the same listed company → dropped.
+- Prime's trailing sub-award base (lookback window, usable before event) ≥ $10M across ≥ 5 sub-awards.
+
 ## Metric and decision rule
 - **Metric:** mean CAR (sum of daily returns minus ITA daily returns) over [+1, +20] (H1) and [+1, +60] (H2), entry at close of D+1 (D = announcement date, posted after close).
 - **Costs:** 20 bp round trip long; short 50 bp round trip + 5%/yr borrow (assumed for small caps).
@@ -74,3 +80,4 @@ _(none yet)_
 ## Spec changes
 Any change to hypothesis, metric, split, or inclusion rules after results were seen is marked "post hoc".
 - 2026-11-26: spec drafted (not post hoc).
+- 2026-11-26: added supplier eligibility rules (min mcap/price, NYSE/Nasdaq only, no intra-group, min sub-award base) after inspecting the skeleton *event list*; no real event returns computed (not post hoc). Confirmed by Mike.
