@@ -87,3 +87,17 @@ def same_group(prime_cik, supplier_cik, prime_parent_uei, supplier_uei) -> bool:
     if pc is not None and pc == sc:
         return True
     return bool(prime_parent_uei) and prime_parent_uei == supplier_uei
+
+
+def shock_fraction(award_usd, link_weight, mcap_usd) -> float | None:
+    """Implied pass-through (award x link weight) as a fraction of supplier market cap; None if mcap unknown."""
+    award, w, mcap = _num(award_usd), _num(link_weight), _num(mcap_usd)
+    if award is None or w is None or mcap is None or mcap <= 0:
+        return None
+    return award * w / mcap
+
+
+def is_event(shock) -> bool:
+    """SPEC: shock >= SHOCK_MIN_FRACTION_OF_MCAP."""
+    s = _num(shock)
+    return s is not None and s >= config.SHOCK_MIN_FRACTION_OF_MCAP

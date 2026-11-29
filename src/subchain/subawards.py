@@ -2,6 +2,7 @@
 from pathlib import Path
 
 import duckdb
+import pandas as pd
 
 from subchain import config
 from subchain.usaspending import SUBAWARD_DIR
@@ -31,9 +32,15 @@ _COLUMNS = {
 }
 
 
-def build_subawards_table(fiscal_years: list[int], out: Path = SUBAWARDS_PARQUET) -> int:
-    """CSV -> Parquet. `usable_from` = 1st day of the month after the report month (SPEC point-in-time rule)."""
-    files = []
+def usable_from(report_year: int, report_month: int) -> pd.Timestamp:
+    """SPEC point-in-time rule: usable from the 1st day of the month after the FSRS report month."""
+    return pd.Timestamp(year=int(report_year), month=int(report_month), day=1) + pd.DateOffset(months=1)
+
+
+def build_subawards_table(fiscal_years: list[int], out: Path = SUBAWARDS_PARQUET, csv_files: list[str] | None = None) -> int:
+    """CSV -> Parquet. `usable_from` = 1st day of the month after the report month (SPEC point-in-time rule; same as
+    usable_from()). `csv_files` overrides the per-FY download folders (tests)."""
+    files = list(csv_files or [])
     for fy in fiscal_years:
         found = sorted((SUBAWARD_DIR / f"FY{fy}").glob("*.csv"))
         if not found:

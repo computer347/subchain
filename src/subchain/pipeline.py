@@ -9,7 +9,8 @@ from subchain.fundamentals import asof_values, build_facts_table
 from subchain.links import supplier_links
 from subchain.prices import load_prices
 from subchain.primes import lookup_primes
-from subchain.rules import award_size_usd, prime_base_ok, same_group, supplier_eligible
+from subchain.checks import assert_point_in_time
+from subchain.rules import award_size_usd, is_event, prime_base_ok, same_group, shock_fraction, supplier_eligible
 from subchain.study import bootstrap_ci, car, close_at, placebo_dates
 from subchain.subawards import SUBAWARDS_PARQUET, build_subawards_table
 from subchain.tickers import Mapper, match_suppliers
@@ -61,12 +62,16 @@ def skeleton() -> None:
     cand = listed[listed.implied_usd / listed.float_usd >= config.SHOCK_PREFILTER_FRACTION_OF_FLOAT].reset_index(drop=True)
 
     cand["shares"] = asof_values(cand, "shares", facts).values
+    cand["shares_filed"] = asof_values(cand, "shares", facts, column="filed").values
     cand["close_usd"] = [close_at(t, pd.Timestamp(d)) for t, d in zip(cand.ticker, cand.event_date)]
     cand["mcap_usd"] = cand.close_usd * cand.shares
     cand["eligible"] = [supplier_eligible(m, c, x) for m, c, x in zip(cand.mcap_usd, cand.close_usd, cand.exchange)]
     print(f"   pass float pre-filter: {len(cand)} | eligible (mcap/price/exchange): {cand.eligible.sum()}")
-    events = cand[cand.eligible & (cand.implied_usd / cand.mcap_usd >= config.SHOCK_MIN_FRACTION_OF_MCAP)]
-    print(f"4. EVENTS (shock >= {config.SHOCK_MIN_FRACTION_OF_MCAP:.0%} of mcap): {len(events)} | suppliers: {events.ticker.nunique()}")
+    cand["shock"] = [shock_fraction(a, w, m) for a, w, m in zip(cand.award_size_usd, cand.link_weight, cand.mcap_usd)]
+    events = cand[cand.eligible & cand.shock.map(is_event)]
+    assert_point_in_time(events)  # SPEC criterion 2: raises on any look-ahead
+    print(f"4. EVENTS (shock >= {config.SHOCK_MIN_FRACTION_OF_MCAP:.0%} of mcap): {len(events)} | suppliers: "
+          f"{events.ticker.nunique()} | point-in-time assertion passed")
     events.to_parquet(config.TABLES_DIR / "events_listed_skeleton.parquet", index=False)
     cand.to_parquet(config.TABLES_DIR / "candidates_skeleton.parquet", index=False)
 

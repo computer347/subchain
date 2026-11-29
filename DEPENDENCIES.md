@@ -72,3 +72,7 @@ Data flow (Phase 1): data/raw/war_contracts_FY*.jsonl → announcements → prim
 - fundamentals.shares_series: dei shares, gaps filled from us-gaap weighted-average basic shares.
 - Config keys added: TICKER_ACTIVE_SLACK_DAYS, DELISTED_END_BEFORE/AFTER_LAST_FILING_DAYS, FORMER_NAME_STALE_YEARS.
 - audits/ticker_audit_2026-11-29.csv: 50 random matches for Mike's manual audit (criterion 6).
+
+## Update 2026-11-29 (task 3)
+| src/subchain/checks.py | assert_point_in_time (criterion 2) | pandas | pipeline, tests |
+- rules.shock_fraction/is_event; study.car_from_returns/net_long/holding_days (car() uses them); subawards.usable_from; build_subawards_table(csv_files=); supplier_links(subawards_path=) returns max_usable_from; asof_values(column='filed').

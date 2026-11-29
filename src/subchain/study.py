@@ -23,17 +23,35 @@ def market_cap_at(ticker: str, date: pd.Timestamp, shares: float) -> float | Non
     return float(close * shares)
 
 
-def car(ticker: str, event_date: pd.Timestamp, window: int, benchmark: str = config.BENCHMARK_PRIMARY_TIINGO) -> float | None:
-    """Sum of daily (stock - benchmark) returns over `window` trading days after entry at close of D+ENTRY_LAG.
-    SPEC worked example: S +2,-1,+0.5 / ITA +1,0,+0.5 -> CAR 0.0%."""
-    s = load_prices(ticker)["adjClose"].pct_change()
-    b = load_prices(benchmark)["adjClose"].pct_change()
-    days = s.index[s.index > event_date]
+def car_from_returns(stock, bench) -> float:
+    """CAR = sum of daily (stock - benchmark) returns. SPEC: S +2,-1,+0.5 / ITA +1,0,+0.5 -> 0.0%."""
+    return float((np.asarray(stock, dtype=float) - np.asarray(bench, dtype=float)).sum())
+
+
+def net_long(car: float) -> float:
+    """CAR net of the long round-trip cost. SPEC: 0.0% - 0.20% = -0.20%."""
+    return car - config.LONG_ROUND_TRIP_COST_BP / 10_000
+
+
+def holding_days(trading_days, event_date: pd.Timestamp, window: int):
+    """(entry day, holding days). Announcement D is after the close, so entry = close of the ENTRY_LAG-th trading
+    day after D and the window is the next `window` trading days. None if history is too short.
+    SPEC: Tue 2023-03-07 -> entry Wed 2023-03-08; [+1,+20] = the 20 trading days after that close."""
+    days = pd.DatetimeIndex(trading_days)
+    days = days[days > event_date]
     if len(days) < config.ENTRY_LAG_DAYS + window:
         return None
-    entry = days[config.ENTRY_LAG_DAYS - 1]
-    hold = days[config.ENTRY_LAG_DAYS : config.ENTRY_LAG_DAYS + window]
-    ar = (s.reindex(hold) - b.reindex(hold)).dropna()
+    return days[config.ENTRY_LAG_DAYS - 1], days[config.ENTRY_LAG_DAYS : config.ENTRY_LAG_DAYS + window]
+
+
+def car(ticker: str, event_date: pd.Timestamp, window: int, benchmark: str = config.BENCHMARK_PRIMARY_TIINGO) -> float | None:
+    """CAR over the SPEC holding window from cached prices; None if prices are missing for > 10% of the window."""
+    s = load_prices(ticker)["adjClose"].pct_change()
+    b = load_prices(benchmark)["adjClose"].pct_change()
+    hd = holding_days(s.index, event_date, window)
+    if hd is None:
+        return None
+    ar = (s.reindex(hd[1]) - b.reindex(hd[1])).dropna()
     if len(ar) < window * 0.9:
         return None
     return float(ar.sum())

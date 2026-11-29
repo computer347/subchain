@@ -2,11 +2,11 @@
 
 **Tier:** Tool
 **Phase:** 2 Harden
-**Next step:** Mike audits audits/ticker_audit_2026-11-29.csv (criterion 6, ≥ 95%). Meanwhile task 3: worked-example + point-in-time tests (seen failing first), then task 4 shuffled-link placebo. Task 5 (sub-awards FY2011–2023 + prices) needs Mike's OK on runtime/Tiingo budget.
+**Next step:** task 4 shuffled-link placebo. Pending Mike: audit audits/ticker_audit_2026-11-29.csv (criterion 6); OK for task 5 runtime/Tiingo budget.
 
 ## How to run it
 - Run: `uv run subchain skeleton` (Phase 1 sample: Jan–Mar 2016, placebo only; ~5 s with cached data)
-- Test: `uv run pytest -q` (55 tests: rules, announcement parsing, ticker mapping, share counts)
+- Test: `uv run pytest -q` (66 tests: SPEC worked examples, point-in-time, rules, parsing, ticker mapping, share counts)
 - State check: `python3 tools/check_state.py`
 - Try the core loop yourself: 1. `cd ~/subchain && uv sync` 2. `uv run subchain skeleton` → you should see steps 1–5 ending with a PLACEBO CAR line whose CI contains 0
 
@@ -52,11 +52,12 @@
 - [ ] Core logic with calculations or rules: property tests, and a mutation check with no important surviving mutants —
 
 ### Study-specific (from research rules)
-- [ ] Point-in-time assertion test passes (criterion 2) —
+- [x] Point-in-time assertion test passes (criterion 2) — tests/test_spec_examples.py (3 assertion tests + usable_from, 36-month window); pipeline calls assert_point_in_time on every event set; injected 1-month look-ahead → PointInTimeViolation (2026-11-29)
 - [ ] Placebo and shuffled-link runs show no effect —
 - [ ] Test set (FY2024–25) untouched until final run —
 
 ## Works (with evidence)
+- Task 3: SPEC worked examples (link weight, shock, point-in-time, CAR + net-of-cost, timing) and criterion-2 assertion as tests in tests/test_spec_examples.py — all 11 shown failing individually (NotImplementedError stubs), then 66/66 pass; skeleton unchanged (10 events) with assertion passing; mutation check: 1-month look-ahead in links.py → pipeline aborts with PointInTimeViolation — 2026-11-29
 - Task 2 date-aware ticker mapping (`tickers.Mapper`): known traps pass as tests — Cubic 2016 → CUB flagged unpriceable (reused by Lionheart), Crane 2016 → CXT / 2024 → CR, Telos not listed before Nov 2020, Harris → LHX, Orbital ATK → OA, Rockwell Collins → COL, Esterline → ESL; 55/55 tests — 2026-11-29
 - Mapper on 24,705 real supplier names (FY2013–16 sub-awards): 625 ok, 449 no ticker at date, 88 name not valid at date, 12 ambiguous, 3 unpriceable, rest no SEC match (private); 50 random matches written to audits/ticker_audit_2026-11-29.csv — awaiting Mike's audit — 2026-11-29
 - Skeleton with mapper: 2,892 listed links (was 2,045 with SEC-current stub), delisted suppliers now included (AJRD, ESL, EGL, KAMN), MOG-A/SPR market caps fixed → 18 eligible candidates, 10 events; placebo n=200 CI [−1.81%, +0.89%] — 2026-11-29
@@ -100,6 +101,7 @@
 - (none)
 
 ## Log (ten most recent; git has the rest)
+- 2026-11-29: task 3 — worked-example + point-in-time tests (red first), checks.assert_point_in_time wired into pipeline, pure CAR/timing/shock helpers
 - 2026-11-29: task 2 — SEC bulk (cik-lookup, submissions.zip) + Tiingo supported_tickers; date-aware Mapper replaces stub; dual-class share fallback; 50-match audit sheet
 - 2026-11-29: task 1 — SPEC rules implemented (award size, IDV, eligibility, prime base, intra-group); announcement parser fixes; Mike chose NYSE American eligible, all IDVs excluded, SEC bulk downloads, sub-awards FY2011–2023
 - 2026-11-26: Phase 1 exit confirmed by Mike's own run; Phase 2 started
