@@ -63,3 +63,12 @@ Data flow (Phase 1): data/raw/war_contracts_FY*.jsonl → announcements → prim
 - tickers.py reads data/raw/tiingo/meta/supported_tickers.csv (+ .retrieved_utc), exchange_on().
 - New table: data/tables/candidates_skeleton.parquet (pre-shock candidates with eligibility fields).
 - Tests: tests/test_rules.py, tests/test_announcements.py (`uv run pytest -q`).
+
+## Update 2026-11-29 (task 2)
+| src/subchain/secbulk.py | SEC submissions.zip → sec_entities.parquet / sec_names.parquet (resumable chunks) | config | tickers |
+| src/subchain/tickers.py | `Mapper`: name+date → CIK → ticker/exchange/status (replaces SEC-current stub) | config, secbulk tables, Tiingo supported_tickers | pipeline, tests |
+- New raw files (one-time, timestamped): data/raw/sec/bulk/cik-lookup-data.txt, submissions.zip (1.58 GB); data/raw/tiingo/meta/supported_tickers.csv.
+- New tables: data/tables/sec_entities.parquet, sec_names.parquet, sec_entities_parts/ (build cache).
+- fundamentals.shares_series: dei shares, gaps filled from us-gaap weighted-average basic shares.
+- Config keys added: TICKER_ACTIVE_SLACK_DAYS, DELISTED_END_BEFORE/AFTER_LAST_FILING_DAYS, FORMER_NAME_STALE_YEARS.
+- audits/ticker_audit_2026-11-29.csv: 50 random matches for Mike's manual audit (criterion 6).

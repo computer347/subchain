@@ -59,3 +59,7 @@ SUPPLIER_EXCHANGES = ("NYSE", "NASDAQ", "AMEX", "NYSE MKT")  # eligibility, Tiin
 PRIME_MIN_SUBAWARD_BASE_USD = 10_000_000                 # prime's trailing sub-award dollars
 PRIME_MIN_SUBAWARD_COUNT = 5                             # prime's trailing sub-award count
 EXCLUDE_IDV_AND_MULTIPLE_AWARD = True                    # award-size rule: ceilings are not events
+TICKER_ACTIVE_SLACK_DAYS = 10                           # a ticker is 'current' if its Tiingo listing ends within this of the file date
+DELISTED_END_BEFORE_LAST_FILING_DAYS = 180               # delisted: Tiingo listing must end within this before the last 10-K/10-Q...
+DELISTED_END_AFTER_LAST_FILING_DAYS = 400                # ...or this after it
+FORMER_NAME_STALE_YEARS = 5                              # a former SEC name still matches this long after the rename (sub-award records lag)

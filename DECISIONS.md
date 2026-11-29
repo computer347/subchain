@@ -2,6 +2,16 @@
 
 One entry per significant choice. Newest first.
 
+## D-004: Date-aware company → ticker mapping (2026-11-29)
+- **Choice:** normalised exact name match against SEC current + former names (former names valid from first use to 5 y after rename) → CIK → SEC current ticker whose Tiingo listing is still active, else historical ticker from periodic-report file-name prefixes ('cub-20200930x10k.htm') verified against a Tiingo listing ending near the last 10-K/10-Q. Ticker valid only inside that listing period; a delisted ticker later reused is flagged unpriceable.
+- **Default I almost used:** SEC company_tickers.json + fuzzy matching.
+- **Options considered:** A — SEC current list (misses delisted, reuse errors) / B — Tiingo search API (doesn't return delisted firms, rate-limited; checked) / C — SEC bulk + Tiingo supported_tickers (no per-name API calls) / D — fuzzy matching (more recall, unauditable false positives).
+- **Constraints that decided it:** Tiingo ~50 req/h; reuse traps named in SPEC; criterion 6 audit.
+- **Assumptions:** Tiingo files a company's full history under its current ticker (checked: CXT from 1984, LHX 1981, RTX 1970); file-name prefixes are tickers for most filers (checked on 6 delisted firms).
+- **Why:** C resolves renames, delistings and reuse offline and every match is explainable for audit.
+- **Reversal trigger:** audit < 95% after fixes, or many material suppliers unmatched.
+- **Status:** active
+
 ## D-003: IDV detection and obligation parsing (2026-11-29)
 - **Choice:** IDV = USAspending award key `CONT_IDV_*` of the announcement's first PIID; unresolved PIID = not an event. Obligated-at-award = dollar figures introduced by "amount of" in the sentence before "obligated at (the) time of award / on this award"; a stated total wins; "no funds" = 0.
 - **Default I almost used:** text matching "indefinite-delivery" for IDVs.

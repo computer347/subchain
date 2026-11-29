@@ -2,11 +2,11 @@
 
 **Tier:** Tool
 **Phase:** 2 Harden
-**Next step:** Phase 2 task 2 — date-aware company→ticker mapping incl. delisted (SEC bulk cik-lookup + submissions.zip + Tiingo supported_tickers; Mike approved downloads 2026-11-29), fix dual-class mcap (MOG-A), then 50 random matches for Mike to audit. After: worked-example + point-in-time tests, shuffled-link placebo, sub-awards FY2011–2023 + prices, H2 rule proposal.
+**Next step:** Mike audits audits/ticker_audit_2026-11-29.csv (criterion 6, ≥ 95%). Meanwhile task 3: worked-example + point-in-time tests (seen failing first), then task 4 shuffled-link placebo. Task 5 (sub-awards FY2011–2023 + prices) needs Mike's OK on runtime/Tiingo budget.
 
 ## How to run it
 - Run: `uv run subchain skeleton` (Phase 1 sample: Jan–Mar 2016, placebo only; ~5 s with cached data)
-- Test: `uv run pytest -q` (39 tests: rules + announcement parsing)
+- Test: `uv run pytest -q` (55 tests: rules, announcement parsing, ticker mapping, share counts)
 - State check: `python3 tools/check_state.py`
 - Try the core loop yourself: 1. `cd ~/subchain && uv sync` 2. `uv run subchain skeleton` → you should see steps 1–5 ending with a PLACEBO CAR line whose CI contains 0
 
@@ -57,6 +57,9 @@
 - [ ] Test set (FY2024–25) untouched until final run —
 
 ## Works (with evidence)
+- Task 2 date-aware ticker mapping (`tickers.Mapper`): known traps pass as tests — Cubic 2016 → CUB flagged unpriceable (reused by Lionheart), Crane 2016 → CXT / 2024 → CR, Telos not listed before Nov 2020, Harris → LHX, Orbital ATK → OA, Rockwell Collins → COL, Esterline → ESL; 55/55 tests — 2026-11-29
+- Mapper on 24,705 real supplier names (FY2013–16 sub-awards): 625 ok, 449 no ticker at date, 88 name not valid at date, 12 ambiguous, 3 unpriceable, rest no SEC match (private); 50 random matches written to audits/ticker_audit_2026-11-29.csv — awaiting Mike's audit — 2026-11-29
+- Skeleton with mapper: 2,892 listed links (was 2,045 with SEC-current stub), delisted suppliers now included (AJRD, ESL, EGL, KAMN), MOG-A/SPR market caps fixed → 18 eligible candidates, 10 events; placebo n=200 CI [−1.81%, +0.89%] — 2026-11-29
 - Task 1 rules in `rules.py`, wired into `subchain skeleton`: `uv run pytest -q` → 39 passed (each new test seen failing first); skeleton Jan–Mar 2016 → 682 PIID-matched awards, 330 IDVs dropped, 335 award events, 137 with prime base ≥ $10M/≥5 sub-awards, 47 intra-group links dropped, 14 candidates → 6 eligible (AIRI mcap $46M, NSYS $11M, ORBT OTC correctly out) → 1 event; placebo n=20 CI [−6.0%, +5.1%] — 2026-11-29
 - Obligation parser on all 41,000 awards: phrase found in ≈28,300 paragraphs, amount parsed for every one; 81 rows (0.2%) obligated > 1.5× headline, mostly real (definitizations, FMS partner funds), a few source typos ('$70,752,0768') — 2026-11-29
 - Announcement parser fixes: merged multi-award paragraphs split (+771 awards, worst FY2017), 'is being issued' awards captured (+55), 67 CORRECTION notes no longer parsed as awards → 41,000 rows — 2026-11-29
@@ -75,7 +78,10 @@
 - (none yet)
 
 ## Known bugs
-- MOG-A (Moog class A) gets no market cap: SEC shares lookup fails for dual-class issuers → silently ineligible. Fix in task 2.
+- Exchange = Tiingo's current label: Owens & Minor (NYSE in 2019) now shows OTCMKTS → would be wrongly ineligible for 2019 events (found in audit pre-check). SEC dei:SecurityExchangeName cross-check for 2019+ not built yet.
+- Sub-award parent names are often stale (e.g. 'L-3 Communications Holdings' on 2023 reports, 'Raytheon Company' after the 2020 merger) → those links resolve to a delisted company and drop out. Limitation, not fixed.
+- Suffix stripping (GROUP/HOLDING/LIMITED) can merge distinct firms (pre-check suspects: Black Diamond Group Ltd → Clarus; HEICO Holding → HEICO Corp). Fix only after Mike's audit, then audit a fresh sample.
+- One SEC share fact is absurd (1.4e17); no sanity check on shares yet.
 - ~81 awards have obligated > 1.5× headline; a few are source typos that inflate award size (e.g. 10×). Not capped (no spec rule); review in event-list inspection.
 
 ## To check in Phase 2
@@ -88,13 +94,13 @@
 - Parent names look like *current* ownership (e.g. 'RTX CORPORATION' on 2013–16 rows, before RTX existed) → point-in-time leak risk for parent→ticker mapping
 
 ## Stubs / fakes
-- src/subchain/tickers.py — name→ticker uses SEC *current* list, exact normalised match; not date-aware (Telos/Crane-type errors), misses delisted suppliers
 - src/subchain/pipeline.py — sample window and sub-award FYs hardcoded to the skeleton (2013–2016)
 
 ## Overrides
 - (none)
 
 ## Log (ten most recent; git has the rest)
+- 2026-11-29: task 2 — SEC bulk (cik-lookup, submissions.zip) + Tiingo supported_tickers; date-aware Mapper replaces stub; dual-class share fallback; 50-match audit sheet
 - 2026-11-29: task 1 — SPEC rules implemented (award size, IDV, eligibility, prime base, intra-group); announcement parser fixes; Mike chose NYSE American eligible, all IDVs excluded, SEC bulk downloads, sub-awards FY2011–2023
 - 2026-11-26: Phase 1 exit confirmed by Mike's own run; Phase 2 started
 - 2026-11-26: skeleton complete: primes, links, tickers (stub), SEC shares/float, market cap, events, placebo CAR + clustered bootstrap; `subchain skeleton` CLI

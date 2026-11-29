@@ -39,6 +39,25 @@ def _series(facts: dict, taxonomy: str, tag: str, unit: str) -> pd.DataFrame:
     return df.sort_values("filed")
 
 
+def shares_series(facts: dict) -> pd.DataFrame:
+    """Shares outstanding by filing date: dei cover-page count where filed; for other filing dates (dual-class
+    issuers such as Moog, whose per-class counts the companyfacts API omits, or years before dei tagging) us-gaap
+    weighted-average basic shares, all classes, taking for each filing the latest period (10-Ks restate prior years)."""
+    dei = _series(facts, "dei", "EntityCommonStockSharesOutstanding", "shares")
+    try:
+        rows = facts["facts"]["us-gaap"]["WeightedAverageNumberOfSharesOutstandingBasic"]["units"]["shares"]
+    except KeyError:
+        return dei
+    gaap = pd.DataFrame(rows)[["filed", "end", "val"]]
+    gaap["filed"] = pd.to_datetime(gaap["filed"])
+    gaap = gaap.sort_values(["filed", "end"]).groupby("filed", as_index=False).last()[["filed", "val"]]
+    gaap = gaap[~gaap.filed.isin(dei.filed)]
+    out = pd.concat([dei, gaap], ignore_index=True)
+    out["filed"] = pd.to_datetime(out["filed"])
+    out["val"] = out["val"].astype(float)
+    return out.sort_values("filed").reset_index(drop=True)
+
+
 FACTS_TABLE = config.TABLES_DIR / "sec_shares_float.parquet"
 
 
@@ -47,12 +66,11 @@ def build_facts_table(ciks: list[int]) -> pd.DataFrame:
     parts = []
     for cik in ciks:
         facts = company_facts(int(cik))
-        for kind, tag in (("shares", ("dei", "EntityCommonStockSharesOutstanding", "shares")),
-                          ("float", ("dei", "EntityPublicFloat", "USD"))):
-            s = _series(facts, *tag)
+        for kind, s in (("shares", shares_series(facts)), ("float", _series(facts, "dei", "EntityPublicFloat", "USD"))):
             if len(s):
                 parts.append(s.assign(cik=int(cik), kind=kind))
     df = pd.concat(parts, ignore_index=True)
+    df["val"] = df["val"].astype(float)  # SEC facts occasionally hold absurd integers (> 2**53)
     df.to_parquet(FACTS_TABLE, index=False)
     return df
 

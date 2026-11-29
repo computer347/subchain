@@ -12,7 +12,7 @@ from subchain.primes import lookup_primes
 from subchain.rules import award_size_usd, prime_base_ok, same_group, supplier_eligible
 from subchain.study import bootstrap_ci, car, close_at, placebo_dates
 from subchain.subawards import SUBAWARDS_PARQUET, build_subawards_table
-from subchain.tickers import exchange_on, match_suppliers, tiingo_listings
+from subchain.tickers import Mapper, match_suppliers
 
 
 def skeleton() -> None:
@@ -42,10 +42,16 @@ def skeleton() -> None:
     links = links[base_ok]
     links["implied_usd"] = links.award_size_usd * links.link_weight
 
-    listed = links.merge(match_suppliers(links.supplier_name)[["supplier_name", "ticker", "cik"]], on="supplier_name")
-    prime_cik = match_suppliers(links.prime_parent_name)[["supplier_name", "cik"]].rename(
-        columns={"supplier_name": "prime_parent_name", "cik": "prime_cik"})
-    listed = listed.merge(prime_cik, on="prime_parent_name", how="left").reset_index(drop=True)
+    mapper = Mapper()
+    sup = match_suppliers(links.supplier_name, links.event_date, mapper)
+    print(f"   supplier (name, date) pairs mapped: {len(sup)} | status: "
+          + ", ".join(f"{k} {v}" for k, v in sup.status.value_counts().items()))
+    sup = sup[sup.status == "ok"][["supplier_name", "event_date", "ticker", "cik", "exchange"]]
+    links["event_date"] = pd.to_datetime(links.event_date)
+    listed = links.merge(sup, on=["supplier_name", "event_date"])
+    prime = match_suppliers(links.prime_parent_name, links.event_date, mapper)[["supplier_name", "event_date", "cik"]]
+    prime = prime.rename(columns={"supplier_name": "prime_parent_name", "cik": "prime_cik"})
+    listed = listed.merge(prime, on=["prime_parent_name", "event_date"], how="left").reset_index(drop=True)
     intra = [same_group(pc, sc, pu, su) for pc, sc, pu, su in
              zip(listed.prime_cik, listed.cik, listed.prime_parent_uei, listed.supplier_uei)]
     print(f"3. links to listed suppliers: {len(listed)} | intra-group dropped: {sum(intra)}")
@@ -57,8 +63,6 @@ def skeleton() -> None:
     cand["shares"] = asof_values(cand, "shares", facts).values
     cand["close_usd"] = [close_at(t, pd.Timestamp(d)) for t, d in zip(cand.ticker, cand.event_date)]
     cand["mcap_usd"] = cand.close_usd * cand.shares
-    listings = tiingo_listings()
-    cand["exchange"] = [exchange_on(listings, t, pd.Timestamp(d)) for t, d in zip(cand.ticker, cand.event_date)]
     cand["eligible"] = [supplier_eligible(m, c, x) for m, c, x in zip(cand.mcap_usd, cand.close_usd, cand.exchange)]
     print(f"   pass float pre-filter: {len(cand)} | eligible (mcap/price/exchange): {cand.eligible.sum()}")
     events = cand[cand.eligible & (cand.implied_usd / cand.mcap_usd >= config.SHOCK_MIN_FRACTION_OF_MCAP)]
