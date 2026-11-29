@@ -2,6 +2,16 @@
 
 One entry per significant choice. Newest first.
 
+## D-003: IDV detection and obligation parsing (2026-11-29)
+- **Choice:** IDV = USAspending award key `CONT_IDV_*` of the announcement's first PIID; unresolved PIID = not an event. Obligated-at-award = dollar figures introduced by "amount of" in the sentence before "obligated at (the) time of award / on this award"; a stated total wins; "no funds" = 0.
+- **Default I almost used:** text matching "indefinite-delivery" for IDVs.
+- **Options considered:** A — text keywords (wrongly drops task orders "under a previously awarded IDIQ") / B — PIID 9th character D (from memory of DFARS, unverified) / C — USAspending award type (authoritative, already fetched).
+- **Constraints that decided it:** task orders must stay (SPEC); no extra API calls.
+- **Assumptions:** first PIID in the paragraph is the awarded instrument — checked on regression examples.
+- **Why:** C is authoritative and free; the 'amount of' anchor keeps contract values and run-on headlines out (regression tests).
+- **Reversal trigger:** event-list inspection shows orders misclassified as IDVs.
+- **Status:** active
+
 ## D-002: Storage = Parquet files queried with DuckDB (2026-11-26)
 - **Choice:** raw API pulls cached as JSON → normalised Parquet in `data/`; DuckDB for joins (point-in-time link building).
 - **Default I almost used:** pandas + CSV.

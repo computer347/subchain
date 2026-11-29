@@ -2,11 +2,11 @@
 
 **Tier:** Tool
 **Phase:** 2 Harden
-**Next step:** Phase 2 — implement award-size + supplier-eligibility rules; date-aware ticker mapping incl. delisted; 50-match audit; point-in-time + worked-example tests (seen failing first); shuffled-link placebo; extend to FY2015–2023 (test FY2024–25 sealed).
+**Next step:** Phase 2 task 2 — date-aware company→ticker mapping incl. delisted (SEC bulk cik-lookup + submissions.zip + Tiingo supported_tickers; Mike approved downloads 2026-11-29), fix dual-class mcap (MOG-A), then 50 random matches for Mike to audit. After: worked-example + point-in-time tests, shuffled-link placebo, sub-awards FY2011–2023 + prices, H2 rule proposal.
 
 ## How to run it
 - Run: `uv run subchain skeleton` (Phase 1 sample: Jan–Mar 2016, placebo only; ~5 s with cached data)
-- Test: `uv run pytest -q` (not built yet)
+- Test: `uv run pytest -q` (39 tests: rules + announcement parsing)
 - State check: `python3 tools/check_state.py`
 - Try the core loop yourself: 1. `cd ~/subchain && uv sync` 2. `uv run subchain skeleton` → you should see steps 1–5 ending with a PLACEBO CAR line whose CI contains 0
 
@@ -22,6 +22,8 @@
 - Recipient UEIs often null in sub-awards, so name matching is required — checked (API sample 2026-11-26: UEI null on both rows)
 - Short costs 50 bp + 5%/yr borrow — assumed
 - Delisting return = last traded price — assumed (no CRSP)
+- Exchange = Tiingo's label for the listing period, which is the *current/last* exchange, not history (seen: HON shows NASDAQ in 2016; moved 2021) — assumed, Mike accepted 2026-11-29
+- IDV = USAspending award key prefix CONT_IDV_ for the announcement's first PIID — checked: 330/682 skeleton awards
 - Ticker reuse is real: CUB now = Lionheart Holdings (2024 SPAC), Cubic's history not under CUB — checked 2026-11-26. Company→ticker mapping must be date-aware (Tiingo supported_tickers has start/end dates). SEC company_tickers.json lists only current filers → not enough alone for delisted firms.
 - Python 3.12 via uv — asked (Mike, 2026-11-26)
 - Scope FY2015–2025, both H1 and H2, Tool tier — asked (Mike, 2026-11-26)
@@ -55,6 +57,9 @@
 - [ ] Test set (FY2024–25) untouched until final run —
 
 ## Works (with evidence)
+- Task 1 rules in `rules.py`, wired into `subchain skeleton`: `uv run pytest -q` → 39 passed (each new test seen failing first); skeleton Jan–Mar 2016 → 682 PIID-matched awards, 330 IDVs dropped, 335 award events, 137 with prime base ≥ $10M/≥5 sub-awards, 47 intra-group links dropped, 14 candidates → 6 eligible (AIRI mcap $46M, NSYS $11M, ORBT OTC correctly out) → 1 event; placebo n=20 CI [−6.0%, +5.1%] — 2026-11-29
+- Obligation parser on all 41,000 awards: phrase found in ≈28,300 paragraphs, amount parsed for every one; 81 rows (0.2%) obligated > 1.5× headline, mostly real (definitizations, FMS partner funds), a few source typos ('$70,752,0768') — 2026-11-29
+- Announcement parser fixes: merged multi-award paragraphs split (+771 awards, worst FY2017), 'is being issued' awards captured (+55), 67 CORRECTION notes no longer parsed as awards → 41,000 rows — 2026-11-29
 - Phase 1 exit: Mike ran `uv run subchain skeleton` on his Mac → identical output to VM (placebo −0.0023, CI [−0.0122, +0.0078], n=360) — 2026-11-26
 - Core loop end to end on Jan–Mar 2016: `uv run subchain skeleton` → 719 awards, 682 primes via PIID, 30,312 point-in-time links, 26 events (18 suppliers), placebo CAR −0.23% CI [−1.22%, +0.78%] n=360; rerun identical (seeded) — 2026-11-26 (VM)
 - war.gov harvest complete: 2,993 daily posts FY2015–FY2027 in data/raw/war_contracts_FY*.jsonl (counts match browser per FY); 13 div-layout posts re-extracted; 2018-11-23 = 'no contract awards' — 2026-11-26
@@ -70,7 +75,8 @@
 - (none yet)
 
 ## Known bugs
-- (none yet)
+- MOG-A (Moog class A) gets no market cap: SEC shares lookup fails for dual-class issuers → silently ineligible. Fix in task 2.
+- ~81 awards have obligated > 1.5× headline; a few are source typos that inflate award size (e.g. 10×). Not capped (no spec rule); review in event-list inspection.
 
 ## To check in Phase 2
 - Event list inspection (no event returns looked at) shows: $12.7bn IDV ceiling driving 83% 'shock' (MTSI); $0.8M OTC nano-cap (OPXS); intra-group link (LMT supplier to LM unit); weight 1.0 from thin sub-award base (PLXS) → event-definition rules proposed to Mike
@@ -89,6 +95,7 @@
 - (none)
 
 ## Log (ten most recent; git has the rest)
+- 2026-11-29: task 1 — SPEC rules implemented (award size, IDV, eligibility, prime base, intra-group); announcement parser fixes; Mike chose NYSE American eligible, all IDVs excluded, SEC bulk downloads, sub-awards FY2011–2023
 - 2026-11-26: Phase 1 exit confirmed by Mike's own run; Phase 2 started
 - 2026-11-26: skeleton complete: primes, links, tickers (stub), SEC shares/float, market cap, events, placebo CAR + clustered bootstrap; `subchain skeleton` CLI
 - 2026-11-26: harvest done and exported; PIID regex widened to unparenthesised DoD format; full archive parsed

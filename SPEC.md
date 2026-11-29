@@ -12,8 +12,8 @@ Anything marked "(assumed)" is a guess not yet confirmed by Mike.
 
 ## Data (public only — no WRDS)
 - **Prime award events:** DoD daily contract announcements (war.gov/News/Contracts, formerly defense.gov; ≥ $7.5M, ~5pm ET), harvested once via the built-in browser because scripted access is blocked (403). 2,993 posts, Oct 2014 – Nov 2026. Posts contain PIIDs → exact join to USAspending.
-- **Supplier links + incumbents:** USAspending API v2 (prime contracts + FSRS sub-awards), no key.
-- **Company → ticker:** SEC EDGAR `company_tickers.json` + full-text search; parent mapping where the sub-awardee is a subsidiary.
+- **Supplier links + incumbents:** USAspending API v2 (prime contracts + FSRS sub-awards), no key. Sub-awards downloaded for action FY2011–FY2023 so FY2015 events get a full 36-month lookback; FY2024+ sub-awards are not needed before the final run.
+- **Company → ticker:** date-aware. SEC bulk `cik-lookup-data.txt` + `submissions.zip` (former names, tickers per CIK) + Tiingo `supported_tickers.zip` (ticker, exchange, start/end dates); parent mapping where the sub-awardee is a subsidiary. A ticker maps to a company only within its active date range (guards against reuse: CUB, CR, TLS).
 - **Prices + market caps:** source TBD (Q2 below). Benchmarks: ITA (US aerospace & defence ETF), IWM (small caps).
 - **Period:** award events Oct 2014 – Sep 2025 (FY2015–FY2025); prices to Dec 2025 so the last events get full 60-day windows.
 - **Split (by event date):** explore FY2015–FY2021 / validation FY2022–FY2023 / **test FY2024–FY2025 — not looked at until the end.**
@@ -30,12 +30,12 @@ Anything marked "(assumed)" is a guess not yet confirmed by Mike.
 
 ## Award size
 - Award size = the amount stated as "obligated at the time of award" when the post gives it; otherwise the headline amount for definitive contracts.
-- IDVs and multiple-award contracts (ceilings) are excluded as events.
+- IDVs and multiple-award contracts (ceilings) are excluded as events. "IDV" = the PIID resolves to a USAspending IDV award type (IDV_*), or the text says indefinite-delivery/indefinite-quantity, IDIQ, or a ceiling. All IDVs are excluded, even single-award ones that state an obligated-at-award amount. Task/delivery orders under an IDV are contracts and stay.
 - Worked example: "$128,943,658 modification … $45,000,000 will be obligated at the time of award" → award size $45,000,000. "$12.7bn IDIQ, multiple-award" → not an event.
 
 ## Supplier eligibility (at event date)
 - Market cap ≥ $50M and unadjusted close ≥ $2 on the last trading day ≤ event date.
-- Common stock listed on NYSE or Nasdaq (tradeable by a Finland-resident retail investor via mainstream brokers); no OTC.
+- Common stock listed on NYSE, Nasdaq or NYSE American (tradeable by a Finland-resident retail investor via mainstream brokers); no OTC. Exchange taken from Tiingo's listing for the ticker's active date range, cross-checked against SEC cover-page `dei:SecurityExchangeName` from 2019 on. A firm that later fell to OTC may be misclassified (assumed; checked in the 50-match audit).
 - No intra-group links: supplier and prime belong to the same listed company → dropped.
 - Prime's trailing sub-award base (lookback window, usable before event) ≥ $10M across ≥ 5 sub-awards.
 
@@ -88,3 +88,5 @@ Any change to hypothesis, metric, split, or inclusion rules after results were s
 - 2026-11-26: added supplier eligibility rules (min mcap/price, NYSE/Nasdaq only, no intra-group, min sub-award base) after inspecting the skeleton *event list*; no real event returns computed (not post hoc). Confirmed by Mike.
 - 2026-11-26: event source updated to war.gov browser harvest (data source only, not post hoc).
 - 2026-11-26: award size = obligated-at-award, IDV/multiple-award ceilings excluded (Mike chose option 1); decided from the event list only, no real event returns seen (not post hoc).
+- 2026-11-29: Phase 2 clarifications confirmed by Mike, no event returns seen (not post hoc): all IDVs excluded incl. single-award with stated obligation; exchange rule uses Tiingo listing + SEC dei cross-check (assumed); ticker mapping via SEC bulk files + Tiingo supported_tickers; sub-awards pulled for action FY2011–FY2023.
+- 2026-11-29: eligible exchanges widened to include NYSE American (Tiingo `AMEX`/`NYSE MKT`); Cboe BZX and NYSE Arca excluded. Mike chose this; no event returns seen (not post hoc).

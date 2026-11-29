@@ -6,13 +6,21 @@ from subchain import config
 from subchain.prices import load_prices
 
 
-def market_cap_at(ticker: str, date: pd.Timestamp, shares: float) -> float | None:
-    """Unadjusted close on the last trading day <= date, times shares outstanding filed before date."""
+def close_at(ticker: str, date: pd.Timestamp) -> float | None:
+    """Unadjusted close on the last trading day <= date; None if it didn't trade in the 7 days before (not listed)."""
     p = load_prices(ticker)["close"]
     p = p[p.index <= date]
-    if not len(p) or not shares or np.isnan(shares) or (date - p.index[-1]).days > 7:
-        return None  # not trading around the event -> not listed then
-    return float(p.iloc[-1] * shares)
+    if not len(p) or (date - p.index[-1]).days > 7:
+        return None
+    return float(p.iloc[-1])
+
+
+def market_cap_at(ticker: str, date: pd.Timestamp, shares: float) -> float | None:
+    """Unadjusted close on the last trading day <= date, times shares outstanding filed before date."""
+    close = close_at(ticker, date)
+    if close is None or not shares or np.isnan(shares):
+        return None
+    return float(close * shares)
 
 
 def car(ticker: str, event_date: pd.Timestamp, window: int, benchmark: str = config.BENCHMARK_PRIMARY_TIINGO) -> float | None:

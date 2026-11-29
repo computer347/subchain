@@ -1,4 +1,5 @@
-"""Phase 1 skeleton: Jan-Mar 2016 sample end to end, with the placebo as the 'method'."""
+"""Phase 1 skeleton (Jan-Mar 2016 sample), now with the SPEC event-definition and eligibility rules applied.
+Placebo only: real event returns are not computed until the Phase 2 gate passes."""
 import numpy as np
 import pandas as pd
 
@@ -8,9 +9,10 @@ from subchain.fundamentals import asof_values, build_facts_table
 from subchain.links import supplier_links
 from subchain.prices import load_prices
 from subchain.primes import lookup_primes
-from subchain.study import bootstrap_ci, car, market_cap_at, placebo_dates
+from subchain.rules import award_size_usd, prime_base_ok, same_group, supplier_eligible
+from subchain.study import bootstrap_ci, car, close_at, placebo_dates
 from subchain.subawards import SUBAWARDS_PARQUET, build_subawards_table
-from subchain.tickers import match_suppliers
+from subchain.tickers import exchange_on, match_suppliers, tiingo_listings
 
 
 def skeleton() -> None:
@@ -21,27 +23,48 @@ def skeleton() -> None:
     s = a[(a.announcement_date >= config.SKELETON_EVENT_START) & (a.announcement_date <= config.SKELETON_EVENT_END)].copy()
     s["piid"] = s.piids.str[0]
     primes = lookup_primes([p for ps in s.piids for p in ps])
-    ev = s.merge(primes[["piid", "prime_uei", "prime_name_usas"]], on="piid", how="inner")
-    ev["event_id"] = ev.article_id.astype(str) + "_" + ev.paragraph_index.astype(str)
+    ev = s.merge(primes[["piid", "prime_uei", "prime_name_usas", "award_key"]], on="piid", how="inner")
+    ev["event_id"] = (ev.article_id.astype(str) + "_" + ev.paragraph_index.astype(str) + "_"
+                      + ev.segment_index.astype(str))
     ev["event_date"] = ev.announcement_date
-    print(f"1. awards in sample: {len(s)} | matched to a prime via PIID: {len(ev)}")
+    ev["award_size_usd"] = [award_size_usd(t, h, k, m) for t, h, k, m in
+                            zip(ev.text, ev.amount_usd, ev.award_key, ev.is_multiple_award)]
+    n_idv = ev.award_key.str.startswith("CONT_IDV_").sum()
+    ev = ev[ev.award_size_usd > 0]
+    print(f"1. awards in sample: {len(s)} | prime via PIID: {len(s.merge(primes[['piid']], on='piid'))} "
+          f"| IDV/multiple-award/zero-obligation dropped -> award events: {len(ev)} (IDVs: {n_idv})")
 
-    links = supplier_links(ev).merge(ev[["event_id", "amount_usd", "prime_name_usas"]], on="event_id")
-    links["implied_usd"] = links.amount_usd * links.link_weight
-    print(f"2. supplier links (point-in-time): {len(links)} | events with suppliers: {links.event_id.nunique()}")
+    links = supplier_links(ev).merge(ev[["event_id", "award_size_usd", "prime_name_usas"]], on="event_id")
+    base_ok = [prime_base_ok(b, n) for b, n in zip(links.prime_base_usd, links.prime_base_n_subawards)]
+    print(f"2. supplier links (point-in-time): {len(links)} | events with suppliers: {links.event_id.nunique()} "
+          f"| prime base >= ${config.PRIME_MIN_SUBAWARD_BASE_USD / 1e6:.0f}M & >= {config.PRIME_MIN_SUBAWARD_COUNT} "
+          f"sub-awards: {links[base_ok].event_id.nunique()} events")
+    links = links[base_ok]
+    links["implied_usd"] = links.award_size_usd * links.link_weight
 
     listed = links.merge(match_suppliers(links.supplier_name)[["supplier_name", "ticker", "cik"]], on="supplier_name")
+    prime_cik = match_suppliers(links.prime_parent_name)[["supplier_name", "cik"]].rename(
+        columns={"supplier_name": "prime_parent_name", "cik": "prime_cik"})
+    listed = listed.merge(prime_cik, on="prime_parent_name", how="left").reset_index(drop=True)
+    intra = [same_group(pc, sc, pu, su) for pc, sc, pu, su in
+             zip(listed.prime_cik, listed.cik, listed.prime_parent_uei, listed.supplier_uei)]
+    print(f"3. links to listed suppliers: {len(listed)} | intra-group dropped: {sum(intra)}")
+    listed = listed[[not x for x in intra]].reset_index(drop=True)
     facts = build_facts_table(listed.cik.unique().tolist())
-    listed = listed.reset_index(drop=True)
     listed["float_usd"] = asof_values(listed, "float", facts).where(lambda x: x > 0).values
     cand = listed[listed.implied_usd / listed.float_usd >= config.SHOCK_PREFILTER_FRACTION_OF_FLOAT].reset_index(drop=True)
-    print(f"3. links to listed suppliers: {len(listed)} | pass float pre-filter: {len(cand)}")
 
     cand["shares"] = asof_values(cand, "shares", facts).values
-    cand["mcap_usd"] = [market_cap_at(t, pd.Timestamp(d), sh) for t, d, sh in zip(cand.ticker, cand.event_date, cand.shares)]
-    events = cand[cand.implied_usd / cand.mcap_usd >= config.SHOCK_MIN_FRACTION_OF_MCAP]
+    cand["close_usd"] = [close_at(t, pd.Timestamp(d)) for t, d in zip(cand.ticker, cand.event_date)]
+    cand["mcap_usd"] = cand.close_usd * cand.shares
+    listings = tiingo_listings()
+    cand["exchange"] = [exchange_on(listings, t, pd.Timestamp(d)) for t, d in zip(cand.ticker, cand.event_date)]
+    cand["eligible"] = [supplier_eligible(m, c, x) for m, c, x in zip(cand.mcap_usd, cand.close_usd, cand.exchange)]
+    print(f"   pass float pre-filter: {len(cand)} | eligible (mcap/price/exchange): {cand.eligible.sum()}")
+    events = cand[cand.eligible & (cand.implied_usd / cand.mcap_usd >= config.SHOCK_MIN_FRACTION_OF_MCAP)]
     print(f"4. EVENTS (shock >= {config.SHOCK_MIN_FRACTION_OF_MCAP:.0%} of mcap): {len(events)} | suppliers: {events.ticker.nunique()}")
     events.to_parquet(config.TABLES_DIR / "events_listed_skeleton.parquet", index=False)
+    cand.to_parquet(config.TABLES_DIR / "candidates_skeleton.parquet", index=False)
 
     load_prices(config.BENCHMARK_PRIMARY_TIINGO)
     plc = placebo_dates(sorted(events.ticker.unique()), "2015-01-01", "2016-12-31", events, rng)
@@ -50,4 +73,4 @@ def skeleton() -> None:
     lo, hi = bootstrap_ci(plc.car, plc.event_date, rng)
     print(f"5. PLACEBO CAR[+1,+{config.H1_WINDOW_DAYS}] vs {config.BENCHMARK_PRIMARY_TIINGO}: "
           f"mean {plc.car.mean():+.4f}, 95% CI [{lo:+.4f}, {hi:+.4f}], n={len(plc)}, suppliers={plc.ticker.nunique()}")
-    print("   (real event returns are NOT computed in Phase 1 by design)")
+    print("   (real event returns are NOT computed until the Phase 2 gate passes)")

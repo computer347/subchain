@@ -8,7 +8,7 @@ import pandas as pd
 from subchain import config
 
 _AWARD_VERB = re.compile(
-    r"\s(?:is|are|was|were|has been|have been|has|have)\s+(?:each\s+)?(?:being\s+)?(?:been\s+)?awarded\b",
+    r"\s(?:is|are|was|were|has been|have been|has|have)\s+(?:each\s+)?(?:being\s+)?(?:been\s+)?(?:awarded|issued)\b",
     re.I,
 )
 _AMOUNT = re.compile(r"\$\s?([\d,]+(?:\.\d+)?)\s*(million|billion)?", re.I)
@@ -65,22 +65,56 @@ def parse_paragraph(text: str, branch: str) -> dict | None:
     }
 
 
+# Each award paragraph ends "... is the contracting activity (PIID)." Used to split harvested paragraphs that hold
+# several awards (lost paragraph breaks, mostly FY2017 posts).
+_CONTRACTING_ACTIVITY_END = re.compile(
+    r"(?:is|are|was|were|will be|serves? as) the contracting activit(?:y|ies)\b[^.]*?(?:\([^)]*\))?\s*\.", re.I
+)
+
+
+_CORRECTION = re.compile(r"\bCORRECTION:")
+
+
+def split_awards(para: str) -> list[str]:
+    """Split a paragraph after each contracting-activity sentence; a piece with no award verb stays with the
+    award before it (footnotes like '*Small business'). 'CORRECTION:' notes revise earlier announcements and are
+    dropped: everything from the marker to the end of the paragraph."""
+    if (c := _CORRECTION.search(para)) is not None:
+        para = para[: c.start()]
+    pieces, start = [], 0
+    for m in _CONTRACTING_ACTIVITY_END.finditer(para):
+        pieces.append(para[start : m.end()])
+        start = m.end()
+    pieces.append(para[start:])
+    out: list[str] = []
+    for p in pieces:
+        if not p.strip():
+            continue
+        if out and not _AWARD_VERB.search(p):
+            out[-1] += p
+        else:
+            out.append(p)
+    return [p.strip() for p in out]
+
+
 def parse_post(post: dict) -> list[dict]:
-    """One harvested daily post -> list of award rows."""
+    """One harvested daily post -> list of award rows (one per award, even when a paragraph holds several)."""
     rows, branch = [], ""
     for i, para in enumerate(post["paragraphs"]):
         if _BRANCH.match(para) and len(para.split()) <= 8:
             branch = para.strip()
             continue
-        row = parse_paragraph(para, branch)
-        if row is None:
-            continue
-        row.update(
-            announcement_date=post["date_from_title"],
-            article_id=post["article_id"],
-            paragraph_index=i,
-        )
-        rows.append(row)
+        for j, piece in enumerate(split_awards(para)):
+            row = parse_paragraph(piece, branch)
+            if row is None:
+                continue
+            row.update(
+                announcement_date=post["date_from_title"],
+                article_id=post["article_id"],
+                paragraph_index=i,
+                segment_index=j,
+            )
+            rows.append(row)
     return rows
 
 

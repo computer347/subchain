@@ -38,6 +38,27 @@ def sec_tickers() -> pd.DataFrame:
     return df.rename(columns={"cik_str": "cik"})
 
 
+TIINGO_LISTINGS_CSV = config.RAW_DIR / "tiingo" / "meta" / "supported_tickers.csv"
+
+
+def tiingo_listings() -> pd.DataFrame:
+    """Tiingo supported tickers: one row per (ticker, listing period) incl. delisted; exchange is Tiingo's label."""
+    if not TIINGO_LISTINGS_CSV.exists():
+        raise FileNotFoundError(f"{TIINGO_LISTINGS_CSV} missing: download {config.TIINGO_SUPPORTED_TICKERS_URL}")
+    t = pd.read_csv(TIINGO_LISTINGS_CSV, parse_dates=["startDate", "endDate"])
+    t = t[t.assetType.eq("Stock") & t.priceCurrency.eq("USD")].copy()
+    t["ticker"] = t.ticker.str.upper()
+    return t
+
+
+def exchange_on(listings: pd.DataFrame, ticker: str, date: pd.Timestamp) -> str | None:
+    """Exchange label of the listing period covering `date` for `ticker`, else None."""
+    r = listings[(listings.ticker == ticker.upper()) & (listings.startDate <= date) & (listings.endDate >= date)]
+    if not len(r):
+        return None
+    return r.sort_values("startDate").exchange.iloc[-1]  # overlapping periods: the newer listing supersedes
+
+
 def match_suppliers(names: pd.Series) -> pd.DataFrame:
     """Exact normalised-name match; first ticker per CIK (SEC lists the primary class first)."""
     t = sec_tickers().drop_duplicates("cik").drop_duplicates("norm")

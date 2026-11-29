@@ -30,8 +30,6 @@ SHORT_ROUND_TRIP_COST_BP = 50
 SHORT_BORROW_ANNUAL_PCT = 5.0
 
 # --- benchmarks ---
-BENCHMARK_PRIMARY = "ita.us"                             # Stooq symbol, iShares US Aerospace & Defense
-BENCHMARK_ROBUSTNESS = "iwm.us"                          # Stooq symbol, Russell 2000
 BENCHMARK_PRIMARY_TIINGO = "ITA"                          # Tiingo symbol for the primary benchmark
 BENCHMARK_ROBUSTNESS_TIINGO = "IWM"
 
@@ -57,7 +55,7 @@ RANDOM_SEED = 20261126                                   # all randomness seeded
 BOOTSTRAP_RESAMPLES = 2000                               # CI resamples, clustered by event date
 SUPPLIER_MIN_MCAP_USD = 50_000_000                       # eligibility: market cap at event
 SUPPLIER_MIN_PRICE_USD = 2.0                             # eligibility: unadjusted close at event
-SUPPLIER_EXCHANGES = ("NYSE", "Nasdaq")                  # eligibility: no OTC (Finland-resident tradeable)
+SUPPLIER_EXCHANGES = ("NYSE", "NASDAQ", "AMEX", "NYSE MKT")  # eligibility, Tiingo labels; AMEX/NYSE MKT = NYSE American; no OTC
 PRIME_MIN_SUBAWARD_BASE_USD = 10_000_000                 # prime's trailing sub-award dollars
 PRIME_MIN_SUBAWARD_COUNT = 5                             # prime's trailing sub-award count
 EXCLUDE_IDV_AND_MULTIPLE_AWARD = True                    # award-size rule: ceilings are not events

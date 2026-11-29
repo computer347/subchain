@@ -55,3 +55,11 @@ External: Tiingo EOD API (token auth; raises with HTTP status). war.gov harveste
 | src/subchain/pipeline.py | Phase 1 skeleton orchestration | all above | `subchain skeleton` |
 
 Data flow (Phase 1): data/raw/war_contracts_FY*.jsonl → announcements → primes (USAspending) → links (data/tables/subawards.parquet) → tickers (SEC) → shares/float (SEC company facts) → market cap + CAR (Tiingo) → placebo table
+
+## Update 2026-11-29
+| src/subchain/rules.py | SPEC award-size, IDV, eligibility, prime-base, intra-group rules (pure) | config | pipeline, tests |
+- announcements.py now splits merged multi-award paragraphs (`split_awards`), drops CORRECTION notes; rows carry `segment_index`; event_id = article_paragraph_segment.
+- links.py returns prime_parent_uei/name, n_subawards, prime_base_usd, prime_base_n_subawards.
+- tickers.py reads data/raw/tiingo/meta/supported_tickers.csv (+ .retrieved_utc), exchange_on().
+- New table: data/tables/candidates_skeleton.parquet (pre-shock candidates with eligibility fields).
+- Tests: tests/test_rules.py, tests/test_announcements.py (`uv run pytest -q`).
