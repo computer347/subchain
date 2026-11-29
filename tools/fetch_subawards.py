@@ -12,10 +12,10 @@ for fy in years:
             r = step_subawards_fy(fy, max_wait_s=300)
         except Exception as e:  # visible; retry a few times (job file is removed on server-side failure), then stop
             errors += 1
-            print(f"FY{fy}: ERROR {errors}/3 {e}", flush=True)
-            if errors >= 3:
+            print(f"{time.strftime('%H:%M:%S')} FY{fy}: ERROR {errors}/8 {e}", flush=True)
+            if errors >= 8:
                 raise
-            time.sleep(30)
+            time.sleep(120)  # USAspending drops connections in bursts
             continue
         print(f"{time.strftime('%H:%M:%S')} FY{fy}: {r}", flush=True)
         if r == "done":
