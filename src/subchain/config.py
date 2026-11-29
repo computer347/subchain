@@ -64,3 +64,7 @@ DELISTED_END_BEFORE_LAST_FILING_DAYS = 180               # delisted: Tiingo list
 DELISTED_END_AFTER_LAST_FILING_DAYS = 400                # ...or this after it
 FORMER_NAME_STALE_YEARS = 5                              # a former SEC name still matches this long after the rename (sub-award records lag)
 SHUFFLED_DRAWS_PER_EVENT = 20                            # shuffled-link placebo: random unlinked suppliers per real event
+SUBAWARD_FISCAL_YEARS = list(range(2011, 2024))          # action FY2011-FY2023 (36-month lookback for FY2015 events)
+TIINGO_MAX_REQUESTS_PER_HOUR = 45                        # free tier ~50/h; keep a margin
+TIINGO_MAX_REQUESTS_PER_DAY = 900                        # free tier ~1,000/day
+PRICE_COVERAGE_SLACK_DAYS = 45                           # fetched series must cover the listing period within this

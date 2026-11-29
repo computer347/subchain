@@ -79,3 +79,10 @@ Data flow (Phase 1): data/raw/war_contracts_FY*.jsonl → announcements → prim
 
 ## Update 2026-11-29 (task 4)
 - study.shuffle_links; pipeline step 6 (shuffled-link placebo); prices.load_prices is lru_cached; config SHUFFLED_DRAWS_PER_EVENT.
+
+## Update 2026-11-29 (task 5, part 1)
+- pipeline.run_study(start, end, label, placebo window); CLI `skeleton`, `all`, `prices` (src/subchain/__init__.py).
+- prices: OFFLINE cache-only mode for study runs; fetch_needed() reads data/tables/needed_tickers_<label>.csv; writes <TICKER>.unavailable / .mismatch.csv; request counts in data/raw/tiingo/request_log.json.
+- checks.assert_not_test_set (events after SPLIT_VALIDATION_END refused unless final_run).
+- tools/fetch_subawards.py drives usaspending.step_subawards_fy; logs/ (git-ignored).
+- Config: SUBAWARD_FISCAL_YEARS, TIINGO_MAX_REQUESTS_PER_HOUR/_PER_DAY, PRICE_COVERAGE_SLACK_DAYS.

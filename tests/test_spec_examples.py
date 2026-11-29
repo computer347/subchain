@@ -109,3 +109,12 @@ def test_point_in_time_assertion_catches_filing_on_or_after_event():
     ev = _ok_events().assign(shares_filed=pd.to_datetime(["2021-06-01"]))
     with pytest.raises(PointInTimeViolation, match="filing"):
         assert_point_in_time(ev)
+
+
+# ---------- Sealed test set: events FY2024-FY2025 (after 2023-09-30) must not be evaluated before the final run ----------
+def test_sealed_test_set_guard():
+    from subchain.checks import SealedTestSetViolation, assert_not_test_set
+    assert_not_test_set(pd.to_datetime(["2015-10-01", "2023-09-30"]))
+    with pytest.raises(SealedTestSetViolation):
+        assert_not_test_set(pd.to_datetime(["2023-10-02"]))
+    assert_not_test_set(pd.to_datetime(["2024-05-01"]), final_run=True)  # only the final run may

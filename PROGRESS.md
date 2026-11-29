@@ -2,11 +2,12 @@
 
 **Tier:** Tool
 **Phase:** 2 Harden
-**Next step:** task 5 — extend sub-awards (action FY2011–FY2023) and prices; needs Mike's OK on runtime and Tiingo budget. Pending Mike: ticker audit (audits/ticker_audit_2026-11-29.csv). Then task 6: H2 rule proposal.
+**Next step:** task 5 in progress — sub-award downloads FY2011–12, FY2017–23 running (tools/fetch_subawards.py, log in logs/); then rebuild sub-award table, `uv run subchain all` to list needed tickers, `uv run subchain prices` (≤45/h, ≤900/day) until resolved, rerun. Pending Mike: ticker audit.
 
 ## How to run it
-- Run: `uv run subchain skeleton` (Phase 1 sample: Jan–Mar 2016, placebo only; ~5 s with cached data)
-- Test: `uv run pytest -q` (69 tests: shuffled-link placebo, SPEC worked examples, point-in-time, rules, parsing, ticker mapping, share counts)
+- Run: `uv run subchain skeleton` (Jan–Mar 2016) / `uv run subchain all` (FY2015–FY2023 explore+validation; test set refused) — placebos only; prices from cache
+- Prices: `uv run subchain prices` fetches what the last run listed as needed (rate-limited, resumable)
+- Test: `uv run pytest -q` (74 tests: sealed test-set guard, price coverage, shuffled-link placebo, SPEC worked examples, point-in-time, rules, parsing, ticker mapping, share counts)
 - State check: `python3 tools/check_state.py`
 - Try the core loop yourself: 1. `cd ~/subchain && uv sync` 2. `uv run subchain skeleton` → you should see steps 1–5 ending with a PLACEBO CAR line whose CI contains 0
 
@@ -96,12 +97,12 @@
 - Parent names look like *current* ownership (e.g. 'RTX CORPORATION' on 2013–16 rows, before RTX existed) → point-in-time leak risk for parent→ticker mapping
 
 ## Stubs / fakes
-- src/subchain/pipeline.py — sample window and sub-award FYs hardcoded to the skeleton (2013–2016)
 
 ## Overrides
 - (none)
 
 ## Log (ten most recent; git has the rest)
+- 2026-11-29: task 5 started — run_study/`subchain all`, sealed test-set guard, cache-only prices + rate-limited `subchain prices` with coverage check; sub-award downloads running
 - 2026-11-29: task 4 — shuffled-link placebo (pool = suppliers passing the float pre-filter somewhere in the sample); in-memory price cache
 - 2026-11-29: task 3 — worked-example + point-in-time tests (red first), checks.assert_point_in_time wired into pipeline, pure CAR/timing/shock helpers
 - 2026-11-29: task 2 — SEC bulk (cik-lookup, submissions.zip) + Tiingo supported_tickers; date-aware Mapper replaces stub; dual-class share fallback; 50-match audit sheet
@@ -111,4 +112,3 @@
 - 2026-11-26: harvest done and exported; PIID regex widened to unparenthesised DoD format; full archive parsed
 - 2026-11-26: subawards.py (CSV→Parquet with usable_from); war.gov harvest index at Nov 2016, autosaving to IndexedDB
 - 2026-11-26: .env set by Mike; Tiingo + SEC verified; prices.py added; sub-award fetcher made resumable (background jobs die in VM)
-- 2026-11-26: uv project (Py 3.12), config.py, announcement parser, USAspending bulk fetcher; war.gov harvest running in browser
