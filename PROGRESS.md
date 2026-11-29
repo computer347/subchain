@@ -18,7 +18,7 @@
 
 ## Assumptions
 - Event clock = DoD daily posts harvested from war.gov via built-in browser (scripted access 403s; Mike chose browser, 2026-11-26). Posts contain contract PIIDs → exact join to USAspending — checked on sample
-- Sub-award report month (`subaward_sam_report_year/month`) = month the report became public — assumed. Checked 2026-11-26: Jan-2016 sub-awards were reported across 2016 (≈40%) to 2021+, so action-date links WOULD leak; report-month rule is essential. To verify in Phase 2: report_last_modified ≥ report month.
+- Sub-award report month (`subaward_sam_report_year/month`) = month the report became public — assumed. Checked 2026-11-26: Jan-2016 sub-awards were reported across 2016 (≈40%) to 2021+, so action-date links WOULD leak; report-month rule is essential. Checked 2026-11-29: report_last_modified is never before the report month (0 of 491,883 rows).
 - Sub-award data usable from FY2015 — assumed
 - Recipient UEIs often null in sub-awards, so name matching is required — checked (API sample 2026-11-26: UEI null on both rows)
 - Short costs 50 bp + 5%/yr borrow — assumed
@@ -58,6 +58,8 @@
 - [ ] Test set (FY2024–25) untouched until final run —
 
 ## Works (with evidence)
+- Sub-award row count reconciled: proper CSV parse = 491,883 records = Parquet rows (FY2013 106,187; FY2014 133,558; FY2015 119,223; FY2016 132,915); the 618k `wc -l` figure was multi-line text fields — 2026-11-29
+- H2 groundwork: announcement text names the predecessor contract in only 5 of 31,367 FY2015–23 awards ('follow-on' 247, mostly SBIR follow-ons; 'recompete' 3; 'incumbent' 7) → H2 matching must come from USAspending contract records — 2026-11-29
 - Task 4 shuffled-link placebo (study.shuffle_links, pipeline step 6): 3 tests red → green (69/69); skeleton: mean +0.87%, CI [−2.12%, +3.32%], n=200 (10 event rows × 20 draws, 5 award events, pool 20 tickers) — covers 0 but tiny sample; real check after task 5 — 2026-11-29
 - Task 3: SPEC worked examples (link weight, shock, point-in-time, CAR + net-of-cost, timing) and criterion-2 assertion as tests in tests/test_spec_examples.py — all 11 shown failing individually (NotImplementedError stubs), then 66/66 pass; skeleton unchanged (10 events) with assertion passing; mutation check: 1-month look-ahead in links.py → pipeline aborts with PointInTimeViolation — 2026-11-29
 - Task 2 date-aware ticker mapping (`tickers.Mapper`): known traps pass as tests — Cubic 2016 → CUB flagged unpriceable (reused by Lionheart), Crane 2016 → CXT / 2024 → CR, Telos not listed before Nov 2020, Harris → LHX, Orbital ATK → OA, Rockwell Collins → COL, Esterline → ESL; 55/55 tests — 2026-11-29
@@ -92,7 +94,6 @@
 - Telos (TLS) matched in 2016 though private until 2020 → now dropped by 'must trade around event date' check; date-aware mapping still needed
 - 'competed' flag unknown for 62% of rows (wording varies) — refine phrases or take from USAspending extent_competed
 - Awardee text is free text ('The Boeing Co., Defense, St. Louis, Missouri') — identify primes via PIID→USAspending UEI, not by name
-- Row count: `wc -l` on CSVs gave 618k lines vs 491,883 parsed rows (likely multi-line text fields) — reconcile with API total_rows
 - 40% of sub-award rows lack a parent name → name matching needed
 - Parent names look like *current* ownership (e.g. 'RTX CORPORATION' on 2013–16 rows, before RTX existed) → point-in-time leak risk for parent→ticker mapping
 
