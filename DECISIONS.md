@@ -2,6 +2,16 @@
 
 One entry per significant choice. Newest first.
 
+## D-005: Shuffled-link placebo pool (2026-11-29)
+- **Choice:** each real event row keeps its date; supplier replaced by SHUFFLED_DRAWS_PER_EVENT random draws (with replacement) from tickers that pass the float pre-filter at some event in the sample, are eligible (mcap/price/exchange) on that date, and are not linked to that event's prime.
+- **Default I almost used:** all listed suppliers in the links.
+- **Options considered:** A — all listed suppliers (hundreds of extra Tiingo price fetches at ~50/h) / B — pre-filter-passing suppliers (prices already fetched; defence-sector-matched) / C — whole market (not sector-matched; ITA benchmark mismatch).
+- **Constraints that decided it:** Tiingo rate limit; placebo should match the treated population.
+- **Assumptions:** B's pool is large enough on the full sample (20 tickers on the 3-month skeleton) — check after task 5.
+- **Why:** same population as real events, no extra API cost.
+- **Reversal trigger:** Mike prefers A, or pool < ~50 tickers on the full sample.
+- **Status:** active — to confirm with Mike
+
 ## D-004: Date-aware company → ticker mapping (2026-11-29)
 - **Choice:** normalised exact name match against SEC current + former names (former names valid from first use to 5 y after rename) → CIK → SEC current ticker whose Tiingo listing is still active, else historical ticker from periodic-report file-name prefixes ('cub-20200930x10k.htm') verified against a Tiingo listing ending near the last 10-K/10-Q. Ticker valid only inside that listing period; a delisted ticker later reused is flagged unpriceable.
 - **Default I almost used:** SEC company_tickers.json + fuzzy matching.

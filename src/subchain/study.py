@@ -78,3 +78,16 @@ def placebo_dates(tickers: list[str], start: str, end: str, exclude: pd.DataFram
         for d in rng.choice(ok, size=min(config.PLACEBO_DRAWS_PER_SUPPLIER, len(ok)), replace=False):
             rows.append({"ticker": t, "event_date": pd.Timestamp(d)})
     return pd.DataFrame(rows)
+
+
+def shuffle_links(events: pd.DataFrame, linked: dict, eligible: pd.DataFrame, rng, draws: int) -> pd.DataFrame:
+    """Shuffled-link placebo: for each real event (event_id, event_date), `draws` random tickers (with replacement)
+    from those eligible on that date and not linked to that event's prime. Events with no such ticker are skipped."""
+    pool = eligible.groupby("event_date").ticker.apply(lambda t: sorted(set(t))).to_dict()
+    rows = []
+    for eid, d in zip(events.event_id, events.event_date):
+        cands = [t for t in pool.get(d, []) if t not in linked.get(eid, set())]
+        if not cands:
+            continue
+        rows += [{"event_id": eid, "event_date": d, "ticker": t} for t in rng.choice(cands, size=draws, replace=True)]
+    return pd.DataFrame(rows, columns=["event_id", "event_date", "ticker"])

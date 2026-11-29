@@ -2,11 +2,11 @@
 
 **Tier:** Tool
 **Phase:** 2 Harden
-**Next step:** task 4 shuffled-link placebo. Pending Mike: audit audits/ticker_audit_2026-11-29.csv (criterion 6); OK for task 5 runtime/Tiingo budget.
+**Next step:** task 5 — extend sub-awards (action FY2011–FY2023) and prices; needs Mike's OK on runtime and Tiingo budget. Pending Mike: ticker audit (audits/ticker_audit_2026-11-29.csv). Then task 6: H2 rule proposal.
 
 ## How to run it
 - Run: `uv run subchain skeleton` (Phase 1 sample: Jan–Mar 2016, placebo only; ~5 s with cached data)
-- Test: `uv run pytest -q` (66 tests: SPEC worked examples, point-in-time, rules, parsing, ticker mapping, share counts)
+- Test: `uv run pytest -q` (69 tests: shuffled-link placebo, SPEC worked examples, point-in-time, rules, parsing, ticker mapping, share counts)
 - State check: `python3 tools/check_state.py`
 - Try the core loop yourself: 1. `cd ~/subchain && uv sync` 2. `uv run subchain skeleton` → you should see steps 1–5 ending with a PLACEBO CAR line whose CI contains 0
 
@@ -57,6 +57,7 @@
 - [ ] Test set (FY2024–25) untouched until final run —
 
 ## Works (with evidence)
+- Task 4 shuffled-link placebo (study.shuffle_links, pipeline step 6): 3 tests red → green (69/69); skeleton: mean +0.87%, CI [−2.12%, +3.32%], n=200 (10 event rows × 20 draws, 5 award events, pool 20 tickers) — covers 0 but tiny sample; real check after task 5 — 2026-11-29
 - Task 3: SPEC worked examples (link weight, shock, point-in-time, CAR + net-of-cost, timing) and criterion-2 assertion as tests in tests/test_spec_examples.py — all 11 shown failing individually (NotImplementedError stubs), then 66/66 pass; skeleton unchanged (10 events) with assertion passing; mutation check: 1-month look-ahead in links.py → pipeline aborts with PointInTimeViolation — 2026-11-29
 - Task 2 date-aware ticker mapping (`tickers.Mapper`): known traps pass as tests — Cubic 2016 → CUB flagged unpriceable (reused by Lionheart), Crane 2016 → CXT / 2024 → CR, Telos not listed before Nov 2020, Harris → LHX, Orbital ATK → OA, Rockwell Collins → COL, Esterline → ESL; 55/55 tests — 2026-11-29
 - Mapper on 24,705 real supplier names (FY2013–16 sub-awards): 625 ok, 449 no ticker at date, 88 name not valid at date, 12 ambiguous, 3 unpriceable, rest no SEC match (private); 50 random matches written to audits/ticker_audit_2026-11-29.csv — awaiting Mike's audit — 2026-11-29
@@ -101,6 +102,7 @@
 - (none)
 
 ## Log (ten most recent; git has the rest)
+- 2026-11-29: task 4 — shuffled-link placebo (pool = suppliers passing the float pre-filter somewhere in the sample); in-memory price cache
 - 2026-11-29: task 3 — worked-example + point-in-time tests (red first), checks.assert_point_in_time wired into pipeline, pure CAR/timing/shock helpers
 - 2026-11-29: task 2 — SEC bulk (cik-lookup, submissions.zip) + Tiingo supported_tickers; date-aware Mapper replaces stub; dual-class share fallback; 50-match audit sheet
 - 2026-11-29: task 1 — SPEC rules implemented (award size, IDV, eligibility, prime base, intra-group); announcement parser fixes; Mike chose NYSE American eligible, all IDVs excluded, SEC bulk downloads, sub-awards FY2011–2023
@@ -110,5 +112,3 @@
 - 2026-11-26: subawards.py (CSV→Parquet with usable_from); war.gov harvest index at Nov 2016, autosaving to IndexedDB
 - 2026-11-26: .env set by Mike; Tiingo + SEC verified; prices.py added; sub-award fetcher made resumable (background jobs die in VM)
 - 2026-11-26: uv project (Py 3.12), config.py, announcement parser, USAspending bulk fetcher; war.gov harvest running in browser
-- 2026-11-26: spec confirmed by Mike; Phase 1 started; defense.gov blocks scripted access (403)
-- 2026-11-26: repo created, SPEC drafted, state files scaffolded (Phase 0)

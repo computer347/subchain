@@ -1,4 +1,5 @@
 """Daily adjusted prices from Tiingo EOD, cached one CSV per ticker."""
+import functools
 import os
 import time
 from pathlib import Path
@@ -38,7 +39,8 @@ def fetch_prices(ticker: str, force: bool = False) -> Path:
     return path
 
 
+@functools.lru_cache(maxsize=None)
 def load_prices(ticker: str) -> pd.DataFrame:
-    """Daily adjClose for one ticker, indexed by date."""
+    """Daily adjClose/close/volume for one ticker, indexed by date (cached in memory; callers must not mutate)."""
     df = pd.read_csv(fetch_prices(ticker), parse_dates=["date"])
     return df.set_index("date")[["adjClose", "close", "volume"]].sort_index()

@@ -76,3 +76,6 @@ Data flow (Phase 1): data/raw/war_contracts_FY*.jsonl → announcements → prim
 ## Update 2026-11-29 (task 3)
 | src/subchain/checks.py | assert_point_in_time (criterion 2) | pandas | pipeline, tests |
 - rules.shock_fraction/is_event; study.car_from_returns/net_long/holding_days (car() uses them); subawards.usable_from; build_subawards_table(csv_files=); supplier_links(subawards_path=) returns max_usable_from; asof_values(column='filed').
+
+## Update 2026-11-29 (task 4)
+- study.shuffle_links; pipeline step 6 (shuffled-link placebo); prices.load_prices is lru_cached; config SHUFFLED_DRAWS_PER_EVENT.

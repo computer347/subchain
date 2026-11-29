@@ -11,7 +11,7 @@ from subchain.prices import load_prices
 from subchain.primes import lookup_primes
 from subchain.checks import assert_point_in_time
 from subchain.rules import award_size_usd, is_event, prime_base_ok, same_group, shock_fraction, supplier_eligible
-from subchain.study import bootstrap_ci, car, close_at, placebo_dates
+from subchain.study import bootstrap_ci, car, close_at, placebo_dates, shuffle_links
 from subchain.subawards import SUBAWARDS_PARQUET, build_subawards_table
 from subchain.tickers import Mapper, match_suppliers
 
@@ -82,4 +82,26 @@ def skeleton() -> None:
     lo, hi = bootstrap_ci(plc.car, plc.event_date, rng)
     print(f"5. PLACEBO CAR[+1,+{config.H1_WINDOW_DAYS}] vs {config.BENCHMARK_PRIMARY_TIINGO}: "
           f"mean {plc.car.mean():+.4f}, 95% CI [{lo:+.4f}, {hi:+.4f}], n={len(plc)}, suppliers={plc.ticker.nunique()}")
+
+    # 6. shuffled-link placebo (SPEC criterion 4): real event dates, random eligible suppliers not linked to the prime
+    pool = cand[["ticker", "cik"]].drop_duplicates("ticker")
+    grid = pool.merge(pd.DataFrame({"event_date": pd.to_datetime(events.event_date.unique())}), how="cross")
+    grid["close_usd"] = [close_at(t, d) for t, d in zip(grid.ticker, grid.event_date)]
+    grid["shares"] = asof_values(grid, "shares", facts).values
+    grid["exchange"] = [_exchange_at(mapper, t, d) for t, d in zip(grid.ticker, grid.event_date)]
+    grid = grid[[supplier_eligible(c * sh if c and sh == sh else None, c, x)
+                 for c, sh, x in zip(grid.close_usd, grid.shares, grid.exchange)]]
+    linked = listed.groupby("event_id").ticker.apply(set).to_dict()
+    shf = shuffle_links(events, linked, grid, rng, config.SHUFFLED_DRAWS_PER_EVENT)
+    shf["car"] = [car(t, d, config.H1_WINDOW_DAYS) for t, d in zip(shf.ticker, shf.event_date)]
+    shf = shf.dropna()
+    lo, hi = bootstrap_ci(shf.car, shf.event_date, rng)
+    print(f"6. SHUFFLED-LINK CAR[+1,+{config.H1_WINDOW_DAYS}] vs {config.BENCHMARK_PRIMARY_TIINGO}: "
+          f"mean {shf.car.mean():+.4f}, 95% CI [{lo:+.4f}, {hi:+.4f}], n={len(shf)}, events={shf.event_id.nunique()}, "
+          f"pool={pool.ticker.nunique()} tickers")
     print("   (real event returns are NOT computed until the Phase 2 gate passes)")
+
+
+def _exchange_at(mapper: Mapper, ticker: str, date: pd.Timestamp) -> str | None:
+    rows = [r for r in mapper.listings.get(ticker, []) if r.startDate <= date <= r.endDate]
+    return max(rows, key=lambda r: r.endDate).exchange if rows else None
