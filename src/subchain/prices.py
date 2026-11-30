@@ -102,6 +102,23 @@ def fetch_one(client: httpx.Client, ticker: str, listing_start=None, listing_end
     return "ok"
 
 
+def _fetch_with_retry(client: httpx.Client, ticker: str, listing_start, listing_end) -> str:
+    """fetch_one, retried with exponential backoff on network errors (laptop sleep, DNS blips). Raises when the
+    network stays down for all retries, so the run stops visibly; rerun resumes from the cache."""
+    for attempt in range(config.TIINGO_NETWORK_MAX_RETRIES + 1):
+        try:
+            return fetch_one(client, ticker, listing_start, listing_end)
+        except httpx.TransportError as e:
+            if attempt == config.TIINGO_NETWORK_MAX_RETRIES:
+                raise RuntimeError(f"Tiingo {ticker}: network still failing after {attempt} retries ({e}); "
+                                   f"rerun `uv run subchain prices` to resume") from e
+            wait = config.TIINGO_NETWORK_BACKOFF_BASE_S * 2 ** attempt
+            print(f"{time.strftime('%H:%M:%S')} {ticker}: network error ({e}); retry {attempt + 1}/"
+                  f"{config.TIINGO_NETWORK_MAX_RETRIES} in {wait}s", flush=True)
+            time.sleep(wait)
+    raise AssertionError("unreachable")
+
+
 def fetch_needed(max_requests: int | None = None) -> str:
     """Fetch every needed-but-unresolved ticker across all needed_tickers_*.csv, pacing to the hourly budget.
     Stops at the daily budget, on HTTP 429, or after max_requests. Returns a one-line summary."""
@@ -117,8 +134,8 @@ def fetch_needed(max_requests: int | None = None) -> str:
                 return f"daily budget reached; fetched {done}, {len(todo) - done} left"
             if max_requests is not None and done >= max_requests:
                 break
-            res = fetch_one(c, r.ticker, r.listing_start if isinstance(r.listing_start, str) else None,
-                            r.listing_end if isinstance(r.listing_end, str) else None)
+            res = _fetch_with_retry(c, r.ticker, r.listing_start if isinstance(r.listing_start, str) else None,
+                                    r.listing_end if isinstance(r.listing_end, str) else None)
             print(f"{time.strftime('%H:%M:%S')} {r.ticker}: {res}", flush=True)
             if res == "rate_limited":
                 return f"Tiingo rate limit hit (HTTP 429); fetched {done}, {len(todo) - done} left - rerun later"

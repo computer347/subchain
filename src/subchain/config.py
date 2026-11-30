@@ -67,4 +67,6 @@ SHUFFLED_DRAWS_PER_EVENT = 20                            # shuffled-link placebo
 SUBAWARD_FISCAL_YEARS = list(range(2011, 2024))          # action FY2011-FY2023 (36-month lookback for FY2015 events)
 TIINGO_MAX_REQUESTS_PER_HOUR = 45                        # free tier ~50/h; keep a margin
 TIINGO_MAX_REQUESTS_PER_DAY = 900                        # free tier ~1,000/day
+TIINGO_NETWORK_MAX_RETRIES = 6  # per ticker on dropped connection/DNS failure; backoff 1,2,4..32 min (~1 h)
+TIINGO_NETWORK_BACKOFF_BASE_S = 60
 PRICE_COVERAGE_SLACK_DAYS = 45                           # fetched series must cover the listing period within this

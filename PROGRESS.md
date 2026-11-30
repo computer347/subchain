@@ -7,7 +7,7 @@
 ## How to run it
 - Run: `uv run subchain skeleton` (Jan–Mar 2016) / `uv run subchain all` (FY2015–FY2023 explore+validation; test set refused) — placebos only; prices from cache
 - Prices: `uv run subchain prices` fetches what the last run listed as needed (rate-limited, resumable)
-- Test: `uv run pytest -q` (75 tests: sealed test-set guard, price coverage, shuffled-link placebo, SPEC worked examples, point-in-time, rules, parsing, ticker mapping, share counts)
+- Test: `uv run pytest -q` (77 tests: sealed test-set guard, price coverage, shuffled-link placebo, SPEC worked examples, point-in-time, rules, parsing, ticker mapping, share counts)
 - State check: `python3 tools/check_state.py`
 - Try the core loop yourself: 1. `cd ~/subchain && uv sync` 2. `uv run subchain skeleton` → you should see steps 1–5 ending with a PLACEBO CAR line whose CI contains 0
 
@@ -106,6 +106,7 @@
 - (none)
 
 ## Log (ten most recent; git has the rest)
+- 2026-11-30: price fetch died on a DNS failure after 13 tickers (network blip); fetch now retries network errors with backoff up to ~1 h (2 tests red → green), restarted
 - 2026-11-30: sub-awards FY2011–23 in; re-reported sub-award actions counted once (D-006, test red → green); `subchain all` lists 167 tickers; Tiingo fetch started
 - 2026-11-29: task 5 started — run_study/`subchain all`, sealed test-set guard, cache-only prices + rate-limited `subchain prices` with coverage check; sub-award downloads running
 - 2026-11-29: task 4 — shuffled-link placebo (pool = suppliers passing the float pre-filter somewhere in the sample); in-memory price cache
@@ -115,4 +116,3 @@
 - 2026-11-26: Phase 1 exit confirmed by Mike's own run; Phase 2 started
 - 2026-11-26: skeleton complete: primes, links, tickers (stub), SEC shares/float, market cap, events, placebo CAR + clustered bootstrap; `subchain skeleton` CLI
 - 2026-11-26: harvest done and exported; PIID regex widened to unparenthesised DoD format; full archive parsed
-- 2026-11-26: subawards.py (CSV→Parquet with usable_from); war.gov harvest index at Nov 2016, autosaving to IndexedDB
