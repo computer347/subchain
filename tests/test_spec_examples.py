@@ -118,3 +118,22 @@ def test_sealed_test_set_guard():
     with pytest.raises(SealedTestSetViolation):
         assert_not_test_set(pd.to_datetime(["2023-10-02"]))
     assert_not_test_set(pd.to_datetime(["2024-05-01"]), final_run=True)  # only the final run may
+
+
+# ---------- Re-reported sub-awards: FSRS re-submits the same action under a new report id; count it once, usable from
+# its first report (D-006). A later, different action on the same sub-award number is a new row and still counts. ----
+def test_rereported_subaward_counts_once_from_first_report(tmp_path):
+    csv = tmp_path / "sub.csv"
+    row = "K,P1,PRIME,Prime Co,PRIMEPARENT,Prime Parent,{n},{amt},{d},{y},{m},{uei},{uei} Inc,,\n"
+    csv.write_text(SUB_CSV_HEADER
+                   + row.format(n=7, amt=30e6, d="2020-01-10", y=2020, m=1, uei="S")      # first report
+                   + row.format(n=7, amt=30e6, d="2020-01-10", y=2020, m=3, uei="S")      # same action re-reported
+                   + row.format(n=7, amt=10e6, d="2020-02-10", y=2020, m=3, uei="S")      # new action, same number
+                   + row.format(n=8, amt=960e6, d="2020-01-10", y=2020, m=1, uei="OTHER"))
+    out = tmp_path / "subawards.parquet"
+    assert build_subawards_table([], out=out, csv_files=[str(csv)]) == 3
+    s = supplier_links(_events("2021-01-15"), subawards_path=out).set_index("supplier_uei").loc["S"]
+    assert s.link_weight == pytest.approx(40e6 / 1_000e6) and s.n_subawards == 2
+    # before the re-report became public (Apr 2020) the first report already counts
+    s = supplier_links(_events("2020-02-15"), subawards_path=out).set_index("supplier_uei").loc["S"]
+    assert s.link_weight == pytest.approx(30e6 / 990e6)

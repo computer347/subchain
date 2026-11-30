@@ -2,6 +2,16 @@
 
 One entry per significant choice. Newest first.
 
+## D-006: Count each re-reported sub-award action once, from its first report (2026-11-30)
+- **Choice:** in the sub-award table, rows with the same prime award key, sub-award number, action date, amount and sub-awardee UEI are one action; keep the row with the earliest report month (usable_from).
+- **Default I almost used:** keep every row (one row per FSRS report id), as the FY2013–16 table did.
+- **Options considered:** A — keep all rows / B — dedupe, earliest report (chosen) / C — dedupe, latest report (latest corrections, but later usable_from and loses the first public date).
+- **Constraints that decided it:** link weight = share of sub-award dollars (SPEC); FSRS re-submits the same action under new report ids. Checked: FY2021 file has 53k of 199k rows repeating an earlier row, mostly with a later last-modified date. Across FY2011–23: 678k repeat rows, $539B of $1,800B positive dollars. Keeping them double-counts suppliers whose primes re-file.
+- **Assumptions:** an identical (award, number, date, amount, UEI) row is a re-submission, not a second real payment of the same amount on the same day — assumed; genuine same-day duplicates would be undercounted.
+- **Why:** B counts dollars once and stays point-in-time (the earliest report is when the action first became public).
+- **Reversal trigger:** evidence that identical rows are distinct real actions (e.g. different subaward descriptions on many of them; 9.5k of the 53k FY2021 repeats have a different description).
+- **Status:** active — not a spec change (data cleaning); changes skeleton links, rerun logged in RESULTS_LOG once prices are in.
+
 ## D-005: Shuffled-link placebo pool (2026-11-29)
 - **Choice:** each real event row keeps its date; supplier replaced by SHUFFLED_DRAWS_PER_EVENT random draws (with replacement) from tickers that pass the float pre-filter at some event in the sample, are eligible (mcap/price/exchange) on that date, and are not linked to that event's prime.
 - **Default I almost used:** all listed suppliers in the links.

@@ -2,12 +2,12 @@
 
 **Tier:** Tool
 **Phase:** 2 Harden
-**Next step:** task 5 in progress — sub-award downloads FY2011–12, FY2017–23 running (tools/fetch_subawards.py, log in logs/); then rebuild sub-award table, `uv run subchain all` to list needed tickers, `uv run subchain prices` (≤45/h, ≤900/day) until resolved, rerun. Pending Mike: ticker audit.
+**Next step:** task 5 — Tiingo price fetch running (`uv run subchain prices`, log logs/fetch_prices.log; 132 tickers ≈ 3 h at ≤45/h); then rerun `uv run subchain skeleton` and `uv run subchain all`, check placebo + shuffled-link CIs, log in RESULTS_LOG. Then task 6 (H2 rule proposal). Pending Mike: ticker audit, D-005 pool.
 
 ## How to run it
 - Run: `uv run subchain skeleton` (Jan–Mar 2016) / `uv run subchain all` (FY2015–FY2023 explore+validation; test set refused) — placebos only; prices from cache
 - Prices: `uv run subchain prices` fetches what the last run listed as needed (rate-limited, resumable)
-- Test: `uv run pytest -q` (74 tests: sealed test-set guard, price coverage, shuffled-link placebo, SPEC worked examples, point-in-time, rules, parsing, ticker mapping, share counts)
+- Test: `uv run pytest -q` (75 tests: sealed test-set guard, price coverage, shuffled-link placebo, SPEC worked examples, point-in-time, rules, parsing, ticker mapping, share counts)
 - State check: `python3 tools/check_state.py`
 - Try the core loop yourself: 1. `cd ~/subchain && uv sync` 2. `uv run subchain skeleton` → you should see steps 1–5 ending with a PLACEBO CAR line whose CI contains 0
 
@@ -58,6 +58,8 @@
 - [ ] Test set (FY2024–25) untouched until final run —
 
 ## Works (with evidence)
+- Sub-awards FY2011–FY2023 downloaded (13 bulk files, 1,896,467 raw rows); re-reported actions de-duplicated (D-006) → 1,218,189 rows, positive $ 1,260.5B = 1,799.8B − 539.3B repeat copies exactly; usable_from never null and always after the report month — 2026-11-30
+- `uv run subchain all` (FY2015–23, test set refused) runs to the price step: 31,367 awards → 29,533 via PIID → 12,270 IDVs → 16,137 award events → 8,129 with prime base ≥ $10M/≥5 → 268,416 listed links (3,459 intra-group dropped) → 167 tickers needed, 129 not cached → MissingPrices as designed — 2026-11-30
 - Sub-award row count reconciled: proper CSV parse = 491,883 records = Parquet rows (FY2013 106,187; FY2014 133,558; FY2015 119,223; FY2016 132,915); the 618k `wc -l` figure was multi-line text fields — 2026-11-29
 - H2 groundwork: announcement text names the predecessor contract in only 5 of 31,367 FY2015–23 awards ('follow-on' 247, mostly SBIR follow-ons; 'recompete' 3; 'incumbent' 7) → H2 matching must come from USAspending contract records — 2026-11-29
 - Task 4 shuffled-link placebo (study.shuffle_links, pipeline step 6): 3 tests red → green (69/69); skeleton: mean +0.87%, CI [−2.12%, +3.32%], n=200 (10 event rows × 20 draws, 5 award events, pool 20 tickers) — covers 0 but tiny sample; real check after task 5 — 2026-11-29
@@ -83,6 +85,7 @@
 - (none yet)
 
 ## Known bugs
+- SEC companyfacts fetch has no retry on ReadTimeout: first `subchain all` died once; rerun resumed from cache. Add backoff like primes._search if it recurs.
 - Exchange = Tiingo's current label: Owens & Minor (NYSE in 2019) now shows OTCMKTS → would be wrongly ineligible for 2019 events (found in audit pre-check). SEC dei:SecurityExchangeName cross-check for 2019+ not built yet.
 - Sub-award parent names are often stale (e.g. 'L-3 Communications Holdings' on 2023 reports, 'Raytheon Company' after the 2020 merger) → those links resolve to a delisted company and drop out. Limitation, not fixed.
 - Suffix stripping (GROUP/HOLDING/LIMITED) can merge distinct firms (pre-check suspects: Black Diamond Group Ltd → Clarus; HEICO Holding → HEICO Corp). Fix only after Mike's audit, then audit a fresh sample.
@@ -103,6 +106,7 @@
 - (none)
 
 ## Log (ten most recent; git has the rest)
+- 2026-11-30: sub-awards FY2011–23 in; re-reported sub-award actions counted once (D-006, test red → green); `subchain all` lists 167 tickers; Tiingo fetch started
 - 2026-11-29: task 5 started — run_study/`subchain all`, sealed test-set guard, cache-only prices + rate-limited `subchain prices` with coverage check; sub-award downloads running
 - 2026-11-29: task 4 — shuffled-link placebo (pool = suppliers passing the float pre-filter somewhere in the sample); in-memory price cache
 - 2026-11-29: task 3 — worked-example + point-in-time tests (red first), checks.assert_point_in_time wired into pipeline, pure CAR/timing/shock helpers
@@ -112,4 +116,3 @@
 - 2026-11-26: skeleton complete: primes, links, tickers (stub), SEC shares/float, market cap, events, placebo CAR + clustered bootstrap; `subchain skeleton` CLI
 - 2026-11-26: harvest done and exported; PIID regex widened to unparenthesised DoD format; full archive parsed
 - 2026-11-26: subawards.py (CSV→Parquet with usable_from); war.gov harvest index at Nov 2016, autosaving to IndexedDB
-- 2026-11-26: .env set by Mike; Tiingo + SEC verified; prices.py added; sub-award fetcher made resumable (background jobs die in VM)
