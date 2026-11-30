@@ -2,12 +2,12 @@
 
 **Tier:** Tool
 **Phase:** 2 Harden
-**Next step:** BLOCKED on Mike — shuffled-link fails on all 5 seeds (+0.5…+1.1%): award dates bunch in post-crash rebound periods (FY2020, FY2023). Proposed: H1 metric = linked supplier's adjusted CAR minus same-date unlinked (shuffled) suppliers' adjusted CAR; gate = paired date placebo covers 0 on 5 seeds. Then task 6. Also pending Mike: ticker audit, D-005 pool. Market-model robustness not built yet.
+**Next step:** criterion 3 passes (paired placebo, 5 seeds). Remaining before any real event returns: the rest of the Phase 2 gate — ticker audit (Mike), D-005 pool (Mike), drawdown-matched control check, market-model robustness, review pass, explain-back. Task 6: propose H2 recompete-matching rule (needs a USAspending prime-contract pull → ask Mike first).
 
 ## How to run it
 - Run: `uv run subchain skeleton` (Jan–Mar 2016) / `uv run subchain all` (FY2015–FY2023 explore+validation; test set refused) — placebos only; prices from cache
 - Prices: `uv run subchain prices` fetches what the last run listed as needed (rate-limited, resumable)
-- Test: `uv run pytest -q` (85 tests: sealed test-set guard, price coverage, shuffled-link placebo, SPEC worked examples, point-in-time, rules, parsing, ticker mapping, share counts)
+- Test: `uv run pytest -q` (87 tests: sealed test-set guard, price coverage, shuffled-link placebo, SPEC worked examples, point-in-time, rules, parsing, ticker mapping, share counts)
 - State check: `python3 tools/check_state.py`
 - Try the core loop yourself: 1. `cd ~/subchain && uv sync` 2. `uv run subchain skeleton` → you should see steps 1–5 ending with a PLACEBO CAR line whose CI contains 0
 
@@ -54,7 +54,7 @@
 
 ### Study-specific (from research rules)
 - [x] Point-in-time assertion test passes (criterion 2) — tests/test_spec_examples.py (3 assertion tests + usable_from, 36-month window); pipeline calls assert_point_in_time on every event set; injected 1-month look-ahead → PointInTimeViolation (2026-11-29)
-- [ ] Placebo and shuffled-link runs show no effect — FAILS (2026-11-30, 5 seeds): date placebo 4/5 cover 0 (seed 1 upper bound −0.02%); shuffled-link +0.54…+1.07%, all exclude 0 — calendar effect (FY2020/FY2023). Calendar-matched metric pending Mike
+- [x] Placebo and shuffled-link runs show no effect — criterion 3 (paired placebo, SPEC metric) covers 0 on all 5 seeds: means −0.08%…+0.23%, widest CI [−0.74%, +0.96%], `uv run subchain all` step 8 PASS (2026-11-30). Criterion 4 now reported, not pass/fail (SPEC 2026-11-30): shuffled-link period effect +0.55…+1.11%
 - [ ] Test set (FY2024–25) untouched until final run —
 
 ## Works (with evidence)
@@ -95,6 +95,8 @@
 - ~81 awards have obligated > 1.5× headline; a few are source typos that inflate award size (e.g. 10×). Not capped (no spec rule); review in event-list inspection.
 
 ## To check in Phase 2
+- Drawdown selection: shock = $ ÷ mcap, so a supplier qualifies more easily right after its OWN price fell → bounce-back could look like an effect. Check before the final run: controls matched on trailing 60-day return (and size) as well as date; compare paired effect on placebo dates conditional on a recent drawdown.
+- Market-model robustness (alpha/beta on ITA, pre-event estimation) promised in SPEC: not built yet.
 - Event list inspection (no event returns looked at) shows: $12.7bn IDV ceiling driving 83% 'shock' (MTSI); $0.8M OTC nano-cap (OPXS); intra-group link (LMT supplier to LM unit); weight 1.0 from thin sub-award base (PLXS) → event-definition rules proposed to Mike
 - Telos (TLS) matched in 2016 though private until 2020 → now dropped by 'must trade around event date' check; date-aware mapping still needed
 - 'competed' flag unknown for 62% of rows (wording varies) — refine phrases or take from USAspending extent_competed
@@ -108,6 +110,7 @@
 - (none)
 
 ## Log (ten most recent; git has the rest)
+- 2026-11-30: metric → paired effect (Mike; SPEC); 2 tests red → green; paired placebo covers 0 on all 5 seeds → criterion 3 PASS; shuffled-link reported as period effect (+0.55…+1.11%)
 - 2026-11-30: eligible-date baseline/placebo, wider of date/supplier CI, 5 gate seeds (Mike; SPEC); 5 tests red → green; seeds now stable; shuffled-link fails on all 5 (calendar effect) → calendar-matched metric proposed
 - 2026-11-30: metric → own-placebo-adjusted CAR (Mike; SPEC change, after placebo results, no event returns); 3 tests red → green; date placebo passes, shuffled-link fails and seeds unstable → 2 more spec changes proposed
 - 2026-11-30: prices complete; first full dev run (placebos only): placebo CIs exclude 0 (+0.8%/20d drift vs ITA) → criterion 3 fails; metric change proposed to Mike
@@ -117,4 +120,3 @@
 - 2026-11-29: task 4 — shuffled-link placebo (pool = suppliers passing the float pre-filter somewhere in the sample); in-memory price cache
 - 2026-11-29: task 3 — worked-example + point-in-time tests (red first), checks.assert_point_in_time wired into pipeline, pure CAR/timing/shock helpers
 - 2026-11-29: task 2 — SEC bulk (cik-lookup, submissions.zip) + Tiingo supported_tickers; date-aware Mapper replaces stub; dual-class share fallback; 50-match audit sheet
-- 2026-11-29: task 1 — SPEC rules implemented (award size, IDV, eligibility, prime base, intra-group); announcement parser fixes; Mike chose NYSE American eligible, all IDVs excluded, SEC bulk downloads, sub-awards FY2011–2023

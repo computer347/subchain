@@ -159,3 +159,22 @@ def test_supplier_with_too_few_baseline_cars_is_dropped():
     assert base["T"] == pytest.approx(0.02)            # 10 usable (2 missing) -> kept, mean of usable ones
     adj = adjust_car(pd.DataFrame({"ticker": ["S", "T"], "car": [0.03, 0.03]}), base)
     assert np.isnan(adj.iloc[0]) and adj.iloc[1] == pytest.approx(0.01)  # S: no baseline -> NaN, never 0
+
+
+# ---------- Paired effect (spec change 2026-11-30): S adjusted -0.5%; same-date unlinked controls +0.3%, -0.1%, +0.4%
+# -> control mean +0.2% -> paired -0.7%; net long -0.90%. Event with no control -> dropped, not paired against 0. ----
+def test_paired_effect_worked_example():
+    from subchain.study import paired_effect
+    rows = pd.DataFrame({"event_id": ["E", "F"], "adj": [-0.005, 0.01]})
+    ctl = pd.DataFrame({"event_id": ["E", "E", "E"], "adj": [0.003, -0.001, 0.004]})
+    out = paired_effect(rows, ctl)
+    assert out.iloc[0] == pytest.approx(-0.007)
+    assert net_long(out.iloc[0]) == pytest.approx(-0.0090)
+    assert np.isnan(out.iloc[1])  # F has no control
+
+
+def test_paired_effect_ignores_controls_without_adjusted_car():
+    from subchain.study import paired_effect
+    rows = pd.DataFrame({"event_id": ["E"], "adj": [0.0]})
+    ctl = pd.DataFrame({"event_id": ["E", "E"], "adj": [0.002, None]})
+    assert paired_effect(rows, ctl).iloc[0] == pytest.approx(-0.002)

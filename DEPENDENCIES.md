@@ -51,8 +51,8 @@ External: Tiingo EOD API (token auth; raises with HTTP status). war.gov harveste
 | src/subchain/links.py | point-in-time supplier link weights (DuckDB) | config, subawards | pipeline |
 | src/subchain/tickers.py | supplier name → ticker (STUB: SEC current list) | config, httpx, dotenv | pipeline |
 | src/subchain/fundamentals.py | SEC company facts → shares/float as-of filing date | config, httpx | pipeline |
-| src/subchain/study.py | market cap, CAR, placebo dates, clustered bootstrap | config, prices | pipeline |
-| src/subchain/pipeline.py | Phase 1 skeleton orchestration | all above | `subchain skeleton` |
+| src/subchain/study.py | market cap, CAR, eligible placebo/baseline dates, own baseline, paired effect, date/supplier-clustered bootstrap | config, prices | pipeline |
+| src/subchain/pipeline.py | study orchestration; 5-seed gate (paired placebo); writes events_/candidates_/placebo_/placebo_controls_/shuffled_/baseline_{label}.parquet | all above | `subchain skeleton`, `subchain all` |
 
 Data flow (Phase 1): data/raw/war_contracts_FY*.jsonl → announcements → primes (USAspending) → links (data/tables/subawards.parquet) → tickers (SEC) → shares/float (SEC company facts) → market cap + CAR (Tiingo) → placebo table
 

@@ -1,4 +1,6 @@
 """Events (shock >= threshold), cumulative abnormal returns vs benchmark, placebo and bootstrap CI."""
+import functools
+
 import numpy as np
 import pandas as pd
 
@@ -44,10 +46,16 @@ def holding_days(trading_days, event_date: pd.Timestamp, window: int):
     return days[config.ENTRY_LAG_DAYS - 1], days[config.ENTRY_LAG_DAYS : config.ENTRY_LAG_DAYS + window]
 
 
+@functools.lru_cache(maxsize=None)
+def _returns(ticker: str) -> pd.Series:
+    """Daily adjClose returns (cached; callers must not mutate)."""
+    return load_prices(ticker)["adjClose"].pct_change()
+
+
 def car(ticker: str, event_date: pd.Timestamp, window: int, benchmark: str = config.BENCHMARK_PRIMARY_TIINGO) -> float | None:
     """CAR over the SPEC holding window from cached prices; None if prices are missing for > 10% of the window."""
-    s = load_prices(ticker)["adjClose"].pct_change()
-    b = load_prices(benchmark)["adjClose"].pct_change()
+    s = _returns(ticker)
+    b = _returns(benchmark)
     hd = holding_days(s.index, event_date, window)
     if hd is None:
         return None
@@ -93,6 +101,13 @@ def decisive_ci(values: pd.Series, dates: pd.Series, suppliers: pd.Series, rng) 
     a = bootstrap_ci(v, pd.Series(np.asarray(dates)), rng)
     b = bootstrap_ci(v, pd.Series(np.asarray(suppliers)), rng)
     return (*a, "date") if a[1] - a[0] >= b[1] - b[0] else (*b, "supplier")
+
+
+def paired_effect(rows: pd.DataFrame, controls: pd.DataFrame) -> pd.Series:
+    """SPEC metric: adjusted CAR minus the mean adjusted CAR of the same-date unlinked controls (by event_id).
+    NaN when an event has no control with an adjusted CAR (dropped, never paired against 0)."""
+    ctl = controls.dropna(subset=["adj"]).groupby("event_id").adj.mean()
+    return rows.adj.astype(float) - rows.event_id.map(ctl).astype(float)
 
 
 def split_draws(draws: pd.DataFrame, n_test: int) -> tuple[pd.DataFrame, pd.DataFrame]:
