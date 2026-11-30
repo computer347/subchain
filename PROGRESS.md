@@ -2,7 +2,7 @@
 
 **Tier:** Tool
 **Phase:** 2 Harden
-**Next step:** task 5 — Tiingo price fetch running (`uv run subchain prices`, log logs/fetch_prices.log; 132 tickers ≈ 3 h at ≤45/h); then rerun `uv run subchain skeleton` and `uv run subchain all`, check placebo + shuffled-link CIs, log in RESULTS_LOG. Then task 6 (H2 rule proposal). Pending Mike: ticker audit, D-005 pool.
+**Next step:** BLOCKED on Mike — criterion 3 fails on FY2015–23 (random-date placebo +0.84% CI [+0.29%, +1.42%]; shuffled-link +0.80%): suppliers drift up vs ITA regardless of events. Proposed spec change to the abnormal-return metric awaits Mike (see RESULTS_LOG 2026-11-30). Then task 6 (H2 rule proposal). Also pending Mike: ticker audit, D-005 pool.
 
 ## How to run it
 - Run: `uv run subchain skeleton` (Jan–Mar 2016) / `uv run subchain all` (FY2015–FY2023 explore+validation; test set refused) — placebos only; prices from cache
@@ -54,10 +54,11 @@
 
 ### Study-specific (from research rules)
 - [x] Point-in-time assertion test passes (criterion 2) — tests/test_spec_examples.py (3 assertion tests + usable_from, 36-month window); pipeline calls assert_point_in_time on every event set; injected 1-month look-ahead → PointInTimeViolation (2026-11-29)
-- [ ] Placebo and shuffled-link runs show no effect —
+- [ ] Placebo and shuffled-link runs show no effect — FAILS on FY2015–23 dev (2026-11-30): date +0.84% CI [+0.29%, +1.42%], shuffled +0.80% CI [+0.28%, +1.33%]; skeleton covers 0. Metric decision pending Mike
 - [ ] Test set (FY2024–25) untouched until final run —
 
 ## Works (with evidence)
+- Tiingo prices for all 167 needed tickers resolved (128 fetched ok this round, CIR = CIRCOR has no Tiingo rows → unavailable, dropped); `uv run subchain all` runs end to end: 610 event rows, 437 awards, 79 suppliers, point-in-time assertion passed, test set refused — 2026-11-30
 - Sub-awards FY2011–FY2023 downloaded (13 bulk files, 1,896,467 raw rows); re-reported actions de-duplicated (D-006) → 1,218,189 rows, positive $ 1,260.5B = 1,799.8B − 539.3B repeat copies exactly; usable_from never null and always after the report month — 2026-11-30
 - `uv run subchain all` (FY2015–23, test set refused) runs to the price step: 31,367 awards → 29,533 via PIID → 12,270 IDVs → 16,137 award events → 8,129 with prime base ≥ $10M/≥5 → 268,416 listed links (3,459 intra-group dropped) → 167 tickers needed, 129 not cached → MissingPrices as designed — 2026-11-30
 - Sub-award row count reconciled: proper CSV parse = 491,883 records = Parquet rows (FY2013 106,187; FY2014 133,558; FY2015 119,223; FY2016 132,915); the 618k `wc -l` figure was multi-line text fields — 2026-11-29
@@ -106,6 +107,7 @@
 - (none)
 
 ## Log (ten most recent; git has the rest)
+- 2026-11-30: prices complete; first full dev run (placebos only): placebo CIs exclude 0 (+0.8%/20d drift vs ITA) → criterion 3 fails; metric change proposed to Mike
 - 2026-11-30: price fetch died on a DNS failure after 13 tickers (network blip); fetch now retries network errors with backoff up to ~1 h (2 tests red → green), restarted
 - 2026-11-30: sub-awards FY2011–23 in; re-reported sub-award actions counted once (D-006, test red → green); `subchain all` lists 167 tickers; Tiingo fetch started
 - 2026-11-29: task 5 started — run_study/`subchain all`, sealed test-set guard, cache-only prices + rate-limited `subchain prices` with coverage check; sub-award downloads running
@@ -115,4 +117,3 @@
 - 2026-11-29: task 1 — SPEC rules implemented (award size, IDV, eligibility, prime base, intra-group); announcement parser fixes; Mike chose NYSE American eligible, all IDVs excluded, SEC bulk downloads, sub-awards FY2011–2023
 - 2026-11-26: Phase 1 exit confirmed by Mike's own run; Phase 2 started
 - 2026-11-26: skeleton complete: primes, links, tickers (stub), SEC shares/float, market cap, events, placebo CAR + clustered bootstrap; `subchain skeleton` CLI
-- 2026-11-26: harvest done and exported; PIID regex widened to unparenthesised DoD format; full archive parsed
