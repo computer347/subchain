@@ -40,20 +40,20 @@ Anything marked "(assumed)" is a guess not yet confirmed by Mike.
 - Prime's trailing sub-award base (lookback window, usable before event) ≥ $10M across ≥ 5 sub-awards.
 
 ## Metric and decision rule
-- **Metric:** mean CAR (sum of daily returns minus ITA daily returns) over [+1, +20] (H1) and [+1, +60] (H2), entry at close of D+1 (D = announcement date, posted after close).
+- **Metric:** mean *own-placebo-adjusted* CAR over [+1, +20] (H1) and [+1, +60] (H2), entry at close of D+1 (D = announcement date, posted after close). CAR = sum of daily returns minus ITA daily returns. Adjusted CAR = event CAR − the same supplier's baseline, where baseline = mean CAR over the same window on 40 random trading days in the same split, not within 30 days of that supplier's events (fewer than 10 usable baseline CARs → supplier dropped, counted). Baseline dates are separate from the placebo test dates. The baseline uses the supplier's returns across the whole split, including after the event: it measures whether the event window is abnormal for that stock, not a tradable return. Raw CAR vs ITA and a market model (alpha/beta on ITA, pre-event estimation) are reported as robustness.
 - **Costs:** 20 bp round trip long; short 50 bp round trip + 5%/yr borrow (assumed for small caps).
-- **Support:** net-of-cost mean CAR > 0 (H1) / < 0 (H2) on validation, 95% bootstrap CI (clustered by event date) excluding 0, AND exceeds the placebo distribution's 95th percentile.
+- **Support:** net-of-cost mean adjusted CAR > 0 (H1) / < 0 (H2) on validation, 95% bootstrap CI (clustered by event date) excluding 0, AND exceeds the placebo distribution's 95th percentile.
 - **No effect:** CI includes 0 or within placebo range. **Opposite:** CI entirely on the wrong side.
 - **Reported with:** n events, n distinct firms, CI, placebo percentile, all runs logged.
 
 ## Core loop
-announcements + sub-awards + prices → point-in-time supplier links → events (shock = award × link weight ÷ supplier mcap ≥ 1%) → CARs vs ITA → table vs placebo & baseline
+announcements + sub-awards + prices → point-in-time supplier links → events (shock = award × link weight ÷ supplier mcap ≥ 1%) → CARs vs ITA minus each supplier's own random-date baseline → table vs placebo & baseline
 
 ## Acceptance criteria (pipeline, not results)
 1. `uv run subchain all` from a fresh clone (with the cached raw snapshot) reproduces the reported tables exactly.
 2. Automated assertion: no event uses a sub-award whose report month is ≥ the event month, or a market cap from a filing after the event.
-3. Placebo run (random dates, same firms) gives CI covering 0.
-4. Shuffled-link run (events assigned to random listed suppliers) gives no effect.
+3. Placebo run (random dates, same firms, held out from the baseline dates), adjusted the same way, gives CI covering 0.
+4. Shuffled-link run (events assigned to random listed suppliers), adjusted by each drawn supplier's own baseline, gives no effect (CI covers 0).
 5. Worked examples below pass as unit tests.
 6. Manual audit of 50 random name→ticker matches: ≥ 95% correct, results recorded in PROGRESS.md.
 7. Raw API pulls cached with retrieval timestamp; reruns don't refetch unless forced.
@@ -64,6 +64,7 @@ announcements + sub-awards + prices → point-in-time supplier links → events 
 - **Shock:** award to P = $500M → implied pass-through = 500 × 0.03 = $15M; S mcap = $300M → shock = 5.0% ≥ 1% → event. Same award, S mcap $3,000M → 0.5% → not an event.
 - **Point-in-time:** sub-award reported in May 2021 → usable from 2021-06-01. Event on 2021-05-20 cannot use it; event on 2021-06-01 can.
 - **CAR:** S returns +2.0%, −1.0%, +0.5%; ITA +1.0%, 0.0%, +0.5% → AR = +1.0, −1.0, 0.0 → CAR = 0.0%. Net long = 0.0% − 0.20% = −0.20%.
+- **Adjusted CAR:** same event, S's baseline (mean CAR on its random non-event dates) = +0.5% → adjusted CAR = 0.0% − 0.5% = −0.5%; net long = −0.5% − 0.20% = −0.70%. S with only 8 usable baseline CARs → dropped, not adjusted by 0.
 - **Timing:** announcement Tue 2023-03-07 (after close) → entry at close Wed 2023-03-08; [+1, +20] = the 20 trading days after that close.
 
 ## Constraints
@@ -90,3 +91,4 @@ Any change to hypothesis, metric, split, or inclusion rules after results were s
 - 2026-11-26: award size = obligated-at-award, IDV/multiple-award ceilings excluded (Mike chose option 1); decided from the event list only, no real event returns seen (not post hoc).
 - 2026-11-29: Phase 2 clarifications confirmed by Mike, no event returns seen (not post hoc): all IDVs excluded incl. single-award with stated obligation; exchange rule uses Tiingo listing + SEC dei cross-check (assumed); ticker mapping via SEC bulk files + Tiingo supported_tickers; sub-awards pulled for action FY2011–FY2023.
 - 2026-11-29: eligible exchanges widened to include NYSE American (Tiingo `AMEX`/`NYSE MKT`); Cboe BZX and NYSE Arca excluded. Mike chose this; no event returns seen (not post hoc).
+- 2026-11-30: **metric changed** from raw CAR vs ITA to own-placebo-adjusted CAR (event CAR − the supplier's mean CAR on 40 random non-event dates); criteria 3–4 now use the adjusted CAR, placebo test dates held out from baseline dates. Reason: first FY2015–23 dev run showed the random-date placebo at +0.84% CI [+0.29%, +1.42%] and shuffled-link +0.80% — suppliers drift up vs ITA regardless of events. Mike chose this option. **Decided after seeing placebo results; no real event returns seen.** Raw CAR and market model kept as robustness.

@@ -67,17 +67,36 @@ def bootstrap_ci(values: pd.Series, clusters: pd.Series, rng: np.random.Generato
     return float(np.percentile(means, 2.5)), float(np.percentile(means, 97.5))
 
 
-def placebo_dates(tickers: list[str], start: str, end: str, exclude: pd.DataFrame, rng) -> pd.DataFrame:
-    """PLACEBO_DRAWS_PER_SUPPLIER random trading days per ticker in [start, end], not within 30 days of its events."""
+def placebo_dates(tickers: list[str], start: str, end: str, exclude: pd.DataFrame, rng,
+                  n: int = config.PLACEBO_DRAWS_PER_SUPPLIER) -> pd.DataFrame:
+    """n random trading days per ticker in [start, end] (without replacement), not within 30 days of its events."""
     rows = []
     for t in tickers:
         idx = load_prices(t).index
         idx = idx[(idx >= start) & (idx <= end)]
         ev = pd.to_datetime(exclude.loc[exclude.ticker == t, "event_date"])
         ok = [d for d in idx if not any(abs((d - e).days) <= 30 for e in ev)]
-        for d in rng.choice(ok, size=min(config.PLACEBO_DRAWS_PER_SUPPLIER, len(ok)), replace=False):
+        for d in rng.choice(ok, size=min(n, len(ok)), replace=False):
             rows.append({"ticker": t, "event_date": pd.Timestamp(d)})
     return pd.DataFrame(rows)
+
+
+def split_draws(draws: pd.DataFrame, n_test: int) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Per ticker: the first n_test draws are placebo test dates, the rest set the baseline (disjoint by construction,
+    since placebo_dates draws without replacement)."""
+    k = draws.groupby("ticker").cumcount()
+    return draws[k < n_test].reset_index(drop=True), draws[k >= n_test].reset_index(drop=True)
+
+
+def own_baseline(base_cars: pd.DataFrame, min_usable: int = config.BASELINE_MIN_USABLE_CARS) -> pd.Series:
+    """ticker -> mean CAR over its baseline dates; tickers with fewer than min_usable non-missing CARs are left out."""
+    g = base_cars.dropna(subset=["car"]).groupby("ticker").car
+    return g.mean()[g.size() >= min_usable]
+
+
+def adjust_car(cars: pd.DataFrame, baseline: pd.Series) -> pd.Series:
+    """SPEC metric: CAR minus the supplier's own baseline. NaN when the supplier has no baseline (dropped, never 0)."""
+    return cars.car.astype(float) - cars.ticker.map(baseline).astype(float)
 
 
 def shuffle_links(events: pd.DataFrame, linked: dict, eligible: pd.DataFrame, rng, draws: int) -> pd.DataFrame:

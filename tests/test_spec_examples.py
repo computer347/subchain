@@ -1,5 +1,6 @@
 """SPEC.md 'Worked examples' and acceptance criterion 2 (point-in-time), as unit tests.
 Every expected value is copied from SPEC.md, not from implementation output."""
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -137,3 +138,24 @@ def test_rereported_subaward_counts_once_from_first_report(tmp_path):
     # before the re-report became public (Apr 2020) the first report already counts
     s = supplier_links(_events("2020-02-15"), subawards_path=out).set_index("supplier_uei").loc["S"]
     assert s.link_weight == pytest.approx(30e6 / 990e6)
+
+
+# ---------- Adjusted CAR (spec change 2026-11-30): event CAR 0.0%, S's own random-date baseline +0.5% -> -0.5%;
+# net long -0.70%. Fewer than 10 usable baseline CARs -> supplier dropped, not adjusted by 0. ----------
+def test_adjusted_car_worked_example():
+    from subchain.study import adjust_car, own_baseline
+    base = own_baseline(pd.DataFrame({"ticker": ["S"] * 10, "car": [0.005] * 10}))
+    adj = adjust_car(pd.DataFrame({"ticker": ["S"], "car": [car_from_returns([0.02, -0.01, 0.005], [0.01, 0.0, 0.005])]}),
+                     base)
+    assert adj.iloc[0] == pytest.approx(-0.005)
+    assert net_long(adj.iloc[0]) == pytest.approx(-0.0070)
+
+
+def test_supplier_with_too_few_baseline_cars_is_dropped():
+    from subchain.study import adjust_car, own_baseline
+    base = own_baseline(pd.DataFrame({"ticker": ["S"] * 8 + ["T"] * 12,
+                                      "car": [0.01] * 8 + [0.02] * 10 + [None] * 2}))
+    assert "S" not in base.index                       # 8 usable < 10
+    assert base["T"] == pytest.approx(0.02)            # 10 usable (2 missing) -> kept, mean of usable ones
+    adj = adjust_car(pd.DataFrame({"ticker": ["S", "T"], "car": [0.03, 0.03]}), base)
+    assert np.isnan(adj.iloc[0]) and adj.iloc[1] == pytest.approx(0.01)  # S: no baseline -> NaN, never 0
