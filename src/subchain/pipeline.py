@@ -11,7 +11,7 @@ from subchain.fundamentals import asof_values, build_facts_table
 from subchain.links import supplier_links
 from subchain.primes import lookup_primes
 from subchain.rules import award_size_usd, is_event, prime_base_ok, same_group, shock_fraction, supplier_eligible
-from subchain.study import (adjust_car, bootstrap_ci, car, close_at, own_baseline, placebo_dates,
+from subchain.study import (adjust_car, car, close_at, decisive_ci, own_baseline, placebo_dates,
                             shuffle_links, split_draws)
 from subchain.subawards import SUBAWARDS_PARQUET, build_subawards_table
 from subchain.tickers import Mapper, match_suppliers
@@ -94,55 +94,84 @@ def run_study(start: str, end: str, label: str, placebo_start: str, placebo_end:
     events.to_parquet(config.TABLES_DIR / f"events_{label}.parquet", index=False)
     cand.to_parquet(config.TABLES_DIR / f"candidates_{label}.parquet", index=False)
 
+    cik_of = cand.drop_duplicates("ticker").set_index("ticker").cik.astype(int)
+    eligible = _eligibility(cik_of, facts, mapper)  # one rule set for pool, baseline and placebo dates (SPEC)
+
     # shuffled-link pool (SPEC criterion 4): eligible suppliers on each real event date
-    pool = cand[["ticker", "cik"]].drop_duplicates("ticker").sort_values("ticker")  # order-independent draws
+    pool = cand[["ticker"]].drop_duplicates().sort_values("ticker")  # order-independent draws
     grid = pool.merge(pd.DataFrame({"event_date": pd.to_datetime(events.event_date.unique())}), how="cross")
-    grid["close_usd"] = [close_at(t, d) for t, d in zip(grid.ticker, grid.event_date)]
-    grid["shares"] = asof_values(grid, "shares", facts).values
-    grid["exchange"] = [_exchange_at(mapper, t, d) for t, d in zip(grid.ticker, grid.event_date)]
-    grid = grid[[supplier_eligible(c * sh if c and sh == sh else None, c, x)
-                 for c, sh, x in zip(grid.close_usd, grid.shares, grid.exchange)]]
-
-    # SPEC metric: own-placebo baseline per supplier, from random dates held out from the placebo test dates
-    W = config.H1_WINDOW_DAYS
-    tickers = sorted(set(events.ticker) | set(grid.ticker))
-    draws = placebo_dates(tickers, placebo_start, placebo_end, events, rng,
-                          n=config.PLACEBO_DRAWS_PER_SUPPLIER + config.BASELINE_DRAWS_PER_SUPPLIER)
-    test, base = split_draws(draws, config.PLACEBO_DRAWS_PER_SUPPLIER)
-    base["car"] = [car(t, d, W) for t, d in zip(base.ticker, base.event_date)]
-    baseline = own_baseline(base)
-    print(f"5. OWN-PLACEBO BASELINE: {len(baseline)} of {len(tickers)} suppliers (need >= "
-          f"{config.BASELINE_MIN_USABLE_CARS} usable of {config.BASELINE_DRAWS_PER_SUPPLIER} random dates; "
-          f"dropped: {sorted(set(tickers) - set(baseline.index))}) | baseline CAR[+1,+{W}] median "
-          f"{baseline.median():+.4f}, mean {baseline.mean():+.4f}")
-
-    plc = test[test.ticker.isin(set(events.ticker))].copy()
-    plc["car"] = [car(t, d, W) for t, d in zip(plc.ticker, plc.event_date)]
-    plc = _report("6. PLACEBO (random held-out dates, same suppliers)", plc, baseline, rng, "suppliers", plc.ticker)
-
+    grid = grid[eligible(grid)].reset_index(drop=True)
     linked = listed.groupby("event_id").ticker.apply(set).to_dict()
-    shf = shuffle_links(events, linked, grid, rng, config.SHUFFLED_DRAWS_PER_EVENT)
-    shf["car"] = [car(t, d, W) for t, d in zip(shf.ticker, shf.event_date)]
-    shf = _report("7. SHUFFLED-LINK (real dates, random unlinked eligible suppliers)", shf, baseline, rng, "awards",
-            shf.event_id, extra=f", pool={pool.ticker.nunique()} tickers")
-    for name, df in (("placebo", plc), ("shuffled", shf), ("baseline", base)):  # gate-check draws, for audit
-        df.to_parquet(config.TABLES_DIR / f"{name}_{label}.parquet", index=False)
+    tickers = sorted(set(events.ticker) | set(grid.ticker))
+    W = config.H1_WINDOW_DAYS
+
+    verdict = []
+    for k, seed in enumerate(config.GATE_SEEDS):
+        rng = np.random.default_rng(seed)
+        # SPEC metric: own-placebo baseline per supplier, from eligible random dates held out from placebo test dates
+        draws = placebo_dates(tickers, placebo_start, placebo_end, events, rng,
+                              n=config.PLACEBO_DRAWS_PER_SUPPLIER + config.BASELINE_DRAWS_PER_SUPPLIER, eligible=eligible)
+        test, base = split_draws(draws, config.PLACEBO_DRAWS_PER_SUPPLIER)
+        base["car"] = [car(t, d, W) for t, d in zip(base.ticker, base.event_date)]
+        baseline = own_baseline(base)
+        print(f"\n== gate seed {seed} ({k + 1}/{len(config.GATE_SEEDS)}) ==\n"
+              f"5. OWN-PLACEBO BASELINE: {len(baseline)} of {len(tickers)} suppliers (need >= "
+              f"{config.BASELINE_MIN_USABLE_CARS} usable of {config.BASELINE_DRAWS_PER_SUPPLIER} eligible random dates; "
+              f"dropped: {sorted(set(tickers) - set(baseline.index))}) | baseline CAR[+1,+{W}] median "
+              f"{baseline.median():+.4f}, mean {baseline.mean():+.4f}")
+        plc = test[test.ticker.isin(set(events.ticker))].copy()
+        plc["car"] = [car(t, d, W) for t, d in zip(plc.ticker, plc.event_date)]
+        plc, ok_p = _report("6. PLACEBO (random eligible held-out dates, same suppliers)", plc, baseline, rng,
+                            "suppliers", plc.ticker)
+        shf = shuffle_links(events, linked, grid, rng, config.SHUFFLED_DRAWS_PER_EVENT)
+        shf["car"] = [car(t, d, W) for t, d in zip(shf.ticker, shf.event_date)]
+        shf, ok_s = _report("7. SHUFFLED-LINK (real dates, random unlinked eligible suppliers)", shf, baseline, rng,
+                            "awards", shf.event_id, extra=f", pool={pool.ticker.nunique()} tickers")
+        verdict.append((seed, ok_p, ok_s))
+        if k == 0:
+            for name, df in (("placebo", plc), ("shuffled", shf), ("baseline", base)):  # first seed's draws, for audit
+                df.to_parquet(config.TABLES_DIR / f"{name}_{label}.parquet", index=False)
+    print("\n8. GATE (criteria 3-4, adjusted CAR, wider CI covers 0 on every seed): "
+          + " | ".join(f"seed {s}: placebo {'ok' if p else 'FAIL'}, shuffled {'ok' if q else 'FAIL'}" for s, p, q in verdict)
+          + f" -> {'PASS' if all(p and q for _, p, q in verdict) else 'FAIL'}")
     print("   (real event returns are NOT computed until the Phase 2 gate passes)")
 
 
-def _report(title: str, df: pd.DataFrame, baseline: pd.Series, rng, unit: str, units: pd.Series, extra: str = "") -> pd.DataFrame:
-    """Adjusted CAR (SPEC metric) with clustered CI; raw CAR vs ITA alongside as robustness."""
+def _eligibility(cik_of: pd.Series, facts: pd.DataFrame, mapper: Mapper):
+    """f(DataFrame[ticker, event_date]) -> bool array: SPEC supplier eligibility as known on each date
+    (unadjusted close within 7 days, shares filed before the date, exchange of the listing on that date)."""
+    def f(df: pd.DataFrame) -> np.ndarray:
+        q = df[["ticker", "event_date"]].reset_index(drop=True).copy()
+        q["event_date"] = pd.to_datetime(q.event_date)
+        q["cik"] = q.ticker.map(cik_of)
+        close = pd.Series(np.nan, index=q.index)
+        for t, g in q.groupby("ticker"):
+            px = prices.load_prices(t)["close"]
+            close[g.index] = px.reindex(g.event_date, method="ffill", tolerance=pd.Timedelta(days=7)).to_numpy()
+        shares = asof_values(q, "shares", facts).to_numpy()
+        exch = [_exchange_at(mapper, t, d) for t, d in zip(q.ticker, q.event_date)]
+        mcap = close.to_numpy() * shares
+        return np.array([supplier_eligible(m if m == m else None, c if c == c else None, x)
+                         for m, c, x in zip(mcap, close.to_numpy(), exch)], dtype=bool)
+    return f
+
+
+def _report(title: str, df: pd.DataFrame, baseline: pd.Series, rng, unit: str, units: pd.Series,
+            extra: str = "") -> tuple[pd.DataFrame, bool]:
+    """Adjusted CAR (SPEC metric) with the wider of date- and supplier-clustered CIs; raw CAR vs ITA alongside.
+    Returns the rows and whether the adjusted CI covers 0."""
     df = df.dropna(subset=["car"]).copy()
     df["adj"] = adjust_car(df, baseline)
     no_base = int(df.adj.isna().sum())
     a = df.dropna(subset=["adj"])
-    lo, hi = bootstrap_ci(a.adj, a.event_date, rng)
-    rlo, rhi = bootstrap_ci(df.car, df.event_date, rng)
+    lo, hi, by = decisive_ci(a.adj, a.event_date, a.ticker, rng)
+    rlo, rhi, rby = decisive_ci(df.car, df.event_date, df.ticker, rng)
     print(f"{title} CAR[+1,+{config.H1_WINDOW_DAYS}]\n"
-          f"   ADJUSTED: mean {a.adj.mean():+.4f}, 95% CI [{lo:+.4f}, {hi:+.4f}], n={len(a)}, "
+          f"   ADJUSTED: mean {a.adj.mean():+.4f}, 95% CI [{lo:+.4f}, {hi:+.4f}] (by {by}), n={len(a)}, "
           f"{unit}={units[a.index].nunique()}{extra} | no baseline (dropped): {no_base}\n"
-          f"   raw vs {config.BENCHMARK_PRIMARY_TIINGO} (robustness): mean {df.car.mean():+.4f}, CI [{rlo:+.4f}, {rhi:+.4f}], n={len(df)}")
-    return df
+          f"   raw vs {config.BENCHMARK_PRIMARY_TIINGO} (robustness): mean {df.car.mean():+.4f}, "
+          f"CI [{rlo:+.4f}, {rhi:+.4f}] (by {rby}), n={len(df)}")
+    return df, bool(lo <= 0 <= hi)
 
 
 def _require_prices(cand: pd.DataFrame, mapper: Mapper, label: str) -> None:

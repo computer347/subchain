@@ -54,6 +54,7 @@ PLACEBO_DRAWS_PER_SUPPLIER = 20                          # random non-event date
 BASELINE_DRAWS_PER_SUPPLIER = 40                         # own-placebo baseline: random non-event dates per supplier (SPEC metric)
 BASELINE_MIN_USABLE_CARS = 10                            # fewer usable baseline CARs -> supplier dropped (never adjusted by 0)
 RANDOM_SEED = 20261126                                   # all randomness seeded
+GATE_SEEDS = [RANDOM_SEED, 1, 2, 3, 4]                   # SPEC criteria 3-4 must hold on each (fixed before the run)
 BOOTSTRAP_RESAMPLES = 2000                               # CI resamples, clustered by event date
 SUPPLIER_MIN_MCAP_USD = 50_000_000                       # eligibility: market cap at event
 SUPPLIER_MIN_PRICE_USD = 2.0                             # eligibility: unadjusted close at event

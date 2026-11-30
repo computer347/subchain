@@ -78,10 +78,11 @@ def build_facts_table(ciks: list[int]) -> pd.DataFrame:
 def asof_values(queries: pd.DataFrame, kind: str, facts: pd.DataFrame, column: str = "val") -> pd.Series:
     """For rows with (cik, event_date): latest `kind` value filed strictly before event_date (else NaN).
     column='filed' returns that filing's date instead (for the point-in-time assertion)."""
-    f = facts[facts["kind"] == kind].sort_values("filed").assign(filed_date=lambda x: x["filed"])
+    f = facts[facts["kind"] == kind].sort_values("filed").assign(
+        filed=lambda x: pd.to_datetime(x["filed"]).astype("datetime64[ns]"), filed_date=lambda x: x["filed"])
     q = queries[["cik", "event_date"]].copy()
     q["cik"] = q["cik"].astype(int)
-    q["event_date"] = pd.to_datetime(q["event_date"])
+    q["event_date"] = pd.to_datetime(q["event_date"]).astype("datetime64[ns]")
     q["_row"] = range(len(q))
     q = q.sort_values("event_date")
     m = pd.merge_asof(q, f.rename(columns={"filed": "event_date"}), on="event_date", by="cik",

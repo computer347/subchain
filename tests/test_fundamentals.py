@@ -33,3 +33,13 @@ def test_fallback_fills_years_before_dei_tagging_starts():
                              [{"filed": "2016-02-10", "end": "2015-12-31", "val": 130},
                               {"filed": "2020-02-01", "end": "2019-12-31", "val": 104}]))
     assert list(zip(s.filed.dt.strftime("%Y-%m-%d"), s.val)) == [("2016-02-10", 130), ("2020-02-01", 105)]
+
+
+def test_asof_values_accepts_mixed_datetime_units():
+    """Event dates in ns and filing dates in us (pandas 2 parquet) must still merge."""
+    import pandas as pd
+    from subchain.fundamentals import asof_values
+    facts = pd.DataFrame({"cik": [1], "kind": ["shares"], "val": [100.0],
+                          "filed": pd.to_datetime(["2016-01-05"]).astype("datetime64[us]")})
+    q = pd.DataFrame({"cik": [1], "event_date": pd.to_datetime(["2016-02-01"]).astype("datetime64[ns]")})
+    assert asof_values(q, "shares", facts).iloc[0] == 100.0

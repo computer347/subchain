@@ -2,12 +2,12 @@
 
 **Tier:** Tool
 **Phase:** 2 Harden
-**Next step:** BLOCKED on Mike — two proposed spec changes before the gate can pass: (1) baseline/placebo dates only where the supplier was eligible (price ≥ $2, mcap, exchange); (2) bootstrap CI clustered by supplier (date-clustered alongside; wider decides). Then rerun across 5 seeds. Then task 6. Also pending Mike: ticker audit, D-005 pool. Market-model robustness not built yet.
+**Next step:** BLOCKED on Mike — shuffled-link fails on all 5 seeds (+0.5…+1.1%): award dates bunch in post-crash rebound periods (FY2020, FY2023). Proposed: H1 metric = linked supplier's adjusted CAR minus same-date unlinked (shuffled) suppliers' adjusted CAR; gate = paired date placebo covers 0 on 5 seeds. Then task 6. Also pending Mike: ticker audit, D-005 pool. Market-model robustness not built yet.
 
 ## How to run it
 - Run: `uv run subchain skeleton` (Jan–Mar 2016) / `uv run subchain all` (FY2015–FY2023 explore+validation; test set refused) — placebos only; prices from cache
 - Prices: `uv run subchain prices` fetches what the last run listed as needed (rate-limited, resumable)
-- Test: `uv run pytest -q` (80 tests: sealed test-set guard, price coverage, shuffled-link placebo, SPEC worked examples, point-in-time, rules, parsing, ticker mapping, share counts)
+- Test: `uv run pytest -q` (85 tests: sealed test-set guard, price coverage, shuffled-link placebo, SPEC worked examples, point-in-time, rules, parsing, ticker mapping, share counts)
 - State check: `python3 tools/check_state.py`
 - Try the core loop yourself: 1. `cd ~/subchain && uv sync` 2. `uv run subchain skeleton` → you should see steps 1–5 ending with a PLACEBO CAR line whose CI contains 0
 
@@ -54,7 +54,7 @@
 
 ### Study-specific (from research rules)
 - [x] Point-in-time assertion test passes (criterion 2) — tests/test_spec_examples.py (3 assertion tests + usable_from, 36-month window); pipeline calls assert_point_in_time on every event set; injected 1-month look-ahead → PointInTimeViolation (2026-11-29)
-- [ ] Placebo and shuffled-link runs show no effect — FAILS (2026-11-30): with own-placebo-adjusted CAR, date placebo passes but shuffled-link +0.69% CI [+0.17%, +1.24%]; unstable across seeds (bad CAPS series, ineligible baseline dates, CI not clustered by supplier). Fixes pending Mike
+- [ ] Placebo and shuffled-link runs show no effect — FAILS (2026-11-30, 5 seeds): date placebo 4/5 cover 0 (seed 1 upper bound −0.02%); shuffled-link +0.54…+1.07%, all exclude 0 — calendar effect (FY2020/FY2023). Calendar-matched metric pending Mike
 - [ ] Test set (FY2024–25) untouched until final run —
 
 ## Works (with evidence)
@@ -87,7 +87,6 @@
 
 ## Known bugs
 - Tiingo has bad series: CAPS jumps $0.013 → $14.50 on 2019-09-19 (600 shares); ZWS adjClose +113% while close −49% on 2021-10-05 (spin-off adjustment). 47 daily |moves| > 100% across cached tickers; no price sanity screen yet.
-- Bootstrap CI clusters by date only; placebo rows are ≤5/date but 20/supplier → CIs too narrow (seed swings ≈ CI width).
 - SEC companyfacts fetch has no retry on ReadTimeout: first `subchain all` died once; rerun resumed from cache. Add backoff like primes._search if it recurs.
 - Exchange = Tiingo's current label: Owens & Minor (NYSE in 2019) now shows OTCMKTS → would be wrongly ineligible for 2019 events (found in audit pre-check). SEC dei:SecurityExchangeName cross-check for 2019+ not built yet.
 - Sub-award parent names are often stale (e.g. 'L-3 Communications Holdings' on 2023 reports, 'Raytheon Company' after the 2020 merger) → those links resolve to a delisted company and drop out. Limitation, not fixed.
@@ -109,6 +108,7 @@
 - (none)
 
 ## Log (ten most recent; git has the rest)
+- 2026-11-30: eligible-date baseline/placebo, wider of date/supplier CI, 5 gate seeds (Mike; SPEC); 5 tests red → green; seeds now stable; shuffled-link fails on all 5 (calendar effect) → calendar-matched metric proposed
 - 2026-11-30: metric → own-placebo-adjusted CAR (Mike; SPEC change, after placebo results, no event returns); 3 tests red → green; date placebo passes, shuffled-link fails and seeds unstable → 2 more spec changes proposed
 - 2026-11-30: prices complete; first full dev run (placebos only): placebo CIs exclude 0 (+0.8%/20d drift vs ITA) → criterion 3 fails; metric change proposed to Mike
 - 2026-11-30: price fetch died on a DNS failure after 13 tickers (network blip); fetch now retries network errors with backoff up to ~1 h (2 tests red → green), restarted
@@ -118,4 +118,3 @@
 - 2026-11-29: task 3 — worked-example + point-in-time tests (red first), checks.assert_point_in_time wired into pipeline, pure CAR/timing/shock helpers
 - 2026-11-29: task 2 — SEC bulk (cik-lookup, submissions.zip) + Tiingo supported_tickers; date-aware Mapper replaces stub; dual-class share fallback; 50-match audit sheet
 - 2026-11-29: task 1 — SPEC rules implemented (award size, IDV, eligibility, prime base, intra-group); announcement parser fixes; Mike chose NYSE American eligible, all IDVs excluded, SEC bulk downloads, sub-awards FY2011–2023
-- 2026-11-26: Phase 1 exit confirmed by Mike's own run; Phase 2 started

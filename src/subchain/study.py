@@ -68,17 +68,31 @@ def bootstrap_ci(values: pd.Series, clusters: pd.Series, rng: np.random.Generato
 
 
 def placebo_dates(tickers: list[str], start: str, end: str, exclude: pd.DataFrame, rng,
-                  n: int = config.PLACEBO_DRAWS_PER_SUPPLIER) -> pd.DataFrame:
-    """n random trading days per ticker in [start, end] (without replacement), not within 30 days of its events."""
-    rows = []
+                  n: int = config.PLACEBO_DRAWS_PER_SUPPLIER, eligible=None) -> pd.DataFrame:
+    """n random trading days per ticker in [start, end] (without replacement), not within 30 days of its events.
+    eligible: optional f(DataFrame[ticker, event_date]) -> bool array; only dates where it is True are drawn
+    (SPEC: same eligibility as events). Fewer than n rows when fewer eligible dates exist, never ineligible filler."""
+    cands = []
     for t in tickers:
         idx = load_prices(t).index
         idx = idx[(idx >= start) & (idx <= end)]
         ev = pd.to_datetime(exclude.loc[exclude.ticker == t, "event_date"])
         ok = [d for d in idx if not any(abs((d - e).days) <= 30 for e in ev)]
-        for d in rng.choice(ok, size=min(n, len(ok)), replace=False):
-            rows.append({"ticker": t, "event_date": pd.Timestamp(d)})
-    return pd.DataFrame(rows)
+        cands.append(pd.DataFrame({"ticker": t, "event_date": pd.to_datetime(rng.permutation(np.array(ok, dtype="datetime64[ns]")))}))
+    if not cands:
+        return pd.DataFrame(columns=["ticker", "event_date"])
+    c = pd.concat(cands, ignore_index=True)
+    if eligible is not None:
+        c = c[np.asarray(eligible(c), dtype=bool)]
+    return c[c.groupby("ticker").cumcount() < n].reset_index(drop=True)
+
+
+def decisive_ci(values: pd.Series, dates: pd.Series, suppliers: pd.Series, rng) -> tuple[float, float, str]:
+    """SPEC: 95% CI clustered by event date and clustered by supplier; the wider one decides. Returns (lo, hi, by)."""
+    v = pd.Series(np.asarray(values, dtype=float))
+    a = bootstrap_ci(v, pd.Series(np.asarray(dates)), rng)
+    b = bootstrap_ci(v, pd.Series(np.asarray(suppliers)), rng)
+    return (*a, "date") if a[1] - a[0] >= b[1] - b[0] else (*b, "supplier")
 
 
 def split_draws(draws: pd.DataFrame, n_test: int) -> tuple[pd.DataFrame, pd.DataFrame]:
